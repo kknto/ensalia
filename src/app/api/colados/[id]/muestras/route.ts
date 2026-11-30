@@ -47,7 +47,11 @@ export async function POST(request: NextRequest, context: Context) {
         const specimenTarget = configuration.data.reglas.especimenesObjetivoPorMuestra;
         const row = await tx.muestra.create({ data: {
           idMuestra, coladoId: id, numeroDentroColado: numero, fechaMuestreo: colado.fechaColado,
-          cliente: colado.cliente, obra: colado.obra, localizacion: colado.localizacion, procedencia: colado.procedencia,
+          cliente: colado.cliente, obra: colado.obra, obraId: colado.obraId,
+          ciudad: colado.ciudad, coordenadasColado: colado.coordenadasColado, direccion: colado.direccion, sistema: colado.sistema,
+          latitud: colado.latitud, longitud: colado.longitud, precisionM: colado.precisionM, altitudM: colado.altitudM,
+          gpsCapturadoEn: colado.gpsCapturadoEn, gpsEstado: colado.gpsEstado,
+          localizacion: colado.localizacion, procedencia: colado.procedencia,
           elemento: colado.elemento, volumenM3: colado.volumenM3, fcKgCm2: colado.fcKgCm2,
           tipoConcreto: colado.tipoConcreto || "Por definir", concretera: colado.concretera,
           tmaMm: colado.tmaMm, cemento: colado.cemento, observaciones: colado.observaciones,

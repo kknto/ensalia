@@ -32,6 +32,13 @@ export const muestraSchema = z.object({
   cilindro15x30: z.boolean().default(false), e15x30: z.boolean().default(false), cilindro10x20: z.boolean().default(false), e10x20: z.boolean().default(false), viga50x15x15: z.boolean().default(false), v50: z.boolean().default(false),
   numeroEspecimenes: z.number().int().min(0).max(4).nullable().optional(), laboratoristaCampo: optionalString, residenteObra: optionalString,
   tempConcretoC: optionalNumber, ubicacion: optionalString, estatusRecoleccion: z.enum(["PENDIENTE", "RECOLECTADA", "NO_RECOLECTADA"]).default("PENDIENTE"),
+  obraId: z.string().cuid().nullable().optional(),
+  latitud: z.number().min(-90).max(90).nullable().optional(),
+  longitud: z.number().min(-180).max(180).nullable().optional(),
+  precisionM: optionalNumber,
+  altitudM: optionalNumber,
+  gpsCapturadoEn: optionalDate,
+  gpsEstado: optionalString,
   especimenes: z.array(specimenSchema).max(4).default([]),
 }).superRefine((value, context) => {
   const ordered = [value.salidaPlanta, value.llegadaObra, value.inicioDescarga, value.finDescarga]
@@ -108,9 +115,14 @@ export const coladoSchema = z.object({
   fechaColado: z.string().datetime({ offset: true }),
   cliente: z.string().trim().min(1).max(200),
   obra: z.string().trim().min(1).max(200),
+  obraId: z.string().cuid().nullable().optional(),
   localizacion: optionalString,
   procedencia: optionalString,
   elemento: optionalString,
+  ciudad: optionalString,
+  coordenadasColado: optionalString,
+  direccion: optionalString,
+  sistema: optionalString,
   volumenM3: optionalNumber,
   fcKgCm2: optionalNumber,
   tipoConcreto: optionalShortText,
@@ -119,11 +131,51 @@ export const coladoSchema = z.object({
   cemento: optionalShortText,
   observaciones: optionalString,
   numeroTomas: z.number().int().min(1).max(100),
+  latitud: z.number().min(-90).max(90).nullable().optional(),
+  longitud: z.number().min(-180).max(180).nullable().optional(),
+  precisionM: optionalNumber,
+  altitudM: optionalNumber,
+  gpsCapturadoEn: optionalDate,
+  gpsEstado: optionalString,
 });
 
 export const coladoPatchSchema = coladoSchema.partial().extend({ version: z.number().int().min(0) });
 export const crearMuestrasColadoSchema = z.object({ cantidad: z.number().int().min(1).max(100), versionColado: z.number().int().min(0).optional() });
-export const vincularMuestraColadoSchema = z.object({ muestraId: z.string().cuid(), versionColado: z.number().int().min(0), versionMuestra: z.number().int().min(0) });
+export const vincularMuestraColadoSchema = z.object({
+  muestraId: z.string().cuid(),
+  versionColado: z.number().int().min(0),
+  versionMuestra: z.number().int().min(0),
+  forzarSincronizacionObra: z.boolean().default(false),
+});
+
+export const obraSchema = z.object({
+  codigo: optionalString,
+  nombre: z.string().trim().min(1).max(200),
+  cliente: z.string().trim().min(1).max(200),
+  estado: z.enum(["ACTIVA", "PAUSADA", "CERRADA", "ARCHIVADA"]).default("ACTIVA"),
+  ciudad: optionalString,
+  direccion: optionalString,
+  coordenadasTexto: optionalString,
+  latitud: z.number().min(-90).max(90).nullable().optional(),
+  longitud: z.number().min(-180).max(180).nullable().optional(),
+  precisionM: optionalNumber,
+  radioM: z.number().int().min(10).max(10000).nullable().optional().default(250),
+  fcDisenoDefault: optionalNumber,
+  residenteObra: optionalString,
+  telefonoResidente: optionalString,
+  observaciones: optionalString,
+  perfilClienteId: z.string().cuid().nullable().optional(),
+});
+
+export const obraPatchSchema = obraSchema.partial();
+
+export const mergeObraSchema = z.object({
+  origenObraId: z.string().cuid(),
+  destinoObraId: z.string().cuid(),
+  eliminarOrigen: z.boolean().default(true),
+});
+
+export type ObraInput = z.infer<typeof obraSchema>;
 
 export type MuestraInput = z.infer<typeof muestraSchema>;
 

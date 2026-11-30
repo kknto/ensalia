@@ -19,6 +19,7 @@ import { ConfirmDialog } from "@/features/samples/components/ConfirmDialog";
 import { AnularDialog } from "@/features/samples/components/AnularDialog";
 import { HelpButton } from "@/components/common/HelpButton";
 import { HelpModal } from "@/components/common/HelpModal";
+import { ObraSelector } from "@/components/common/ObraSelector";
 
 export type Sample = {
   id: string;
@@ -51,31 +52,32 @@ type Props = {
   headers: () => Record<string, string>;
   onMessage: (message: string, error?: boolean) => void;
   onEditSample: (id: string) => void;
+  activeObraId?: string;
 };
 
 const unpack = <T,>(data: unknown, key: string): T[] =>
   Array.isArray(data)
     ? data
     : data && typeof data === "object" && Array.isArray((data as Record<string, unknown>)[key])
-    ? ((data as Record<string, unknown>)[key] as T[])
-    : [];
+      ? ((data as Record<string, unknown>)[key] as T[])
+      : [];
 
 const dateText = (value?: string) => (value ? value.slice(0, 10) : "Sin fecha");
 
 const stateText = (value?: string) =>
-  ({
-    ABIERTO: "Abierto",
-    BORRADOR: "Borrador",
-    REVISADA: "Revisada",
-    CERRADA: "Cerrada",
-    CERRADO: "Cerrado",
-    ANULADA: "Anulada",
-    ANULADO: "Anulado",
-  }[value || ""] ||
+({
+  ABIERTO: "Abierto",
+  BORRADOR: "Borrador",
+  REVISADA: "Revisada",
+  CERRADA: "Cerrada",
+  CERRADO: "Cerrado",
+  ANULADA: "Anulada",
+  ANULADO: "Anulado",
+}[value || ""] ||
   value?.replaceAll("_", " ").toLowerCase() ||
   "Sin estado");
 
-export default function ColadosPanel({ headers, onMessage, onEditSample }: Props) {
+export default function ColadosPanel({ headers, onMessage, onEditSample, activeObraId }: Props) {
   const [rows, setRows] = useState<Pour[]>([]);
   const [selected, setSelected] = useState<Pour | null>(null);
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -89,6 +91,7 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
     fechaColado: new Date().toLocaleDateString("en-CA", { timeZone: "America/Cancun" }),
     cliente: "",
     obra: "",
+    obraId: activeObraId || "",
     elemento: "",
     volumenM3: "",
     numeroTomas: 1,
@@ -106,7 +109,7 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
     isOpen: false,
     title: "",
     description: "",
-    action: () => {},
+    action: () => { },
   });
 
   const [anularDialog, setAnularDialog] = useState<{
@@ -119,7 +122,13 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
 
   useEffect(() => {
     void load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeObraId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (activeObraId) {
+      setForm((prev) => ({ ...prev, obraId: activeObraId }));
+    }
+  }, [activeObraId]);
 
   async function parse(response: Response) {
     const data = await response.json().catch(() => ({}));
@@ -136,6 +145,7 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
     setLoading(true);
     const params = new URLSearchParams();
     if (query) params.set("q", query);
+    if (activeObraId) params.set("obraId", activeObraId);
     try {
       setRows(unpack<Pour>(await parse(await fetch(`/api/colados?${params}`)), "colados"));
     } catch (error) {
@@ -173,6 +183,7 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
           headers: headers(),
           body: JSON.stringify({
             ...form,
+            obraId: form.obraId || undefined,
             volumenM3: form.volumenM3 === "" ? null : Number(form.volumenM3),
             fechaColado: `${form.fechaColado}T12:00:00-05:00`,
           }),
@@ -188,8 +199,8 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
         error instanceof Error && "status" in error && error.status === 409
           ? `Conflicto: ${error.message} Actualiza la lista e inténtalo nuevamente.`
           : error instanceof Error
-          ? error.message
-          : "No se pudo crear el colado.",
+            ? error.message
+            : "No se pudo crear el colado.",
         true
       );
     } finally {
@@ -230,8 +241,7 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
       );
       const created = unpack<Sample>(data, "muestras");
       onMessage(
-        `${created.length || amount} ${
-          amount === 1 ? "toma agregada" : "tomas agregadas"
+        `${created.length || amount} ${amount === 1 ? "toma agregada" : "tomas agregadas"
         } al colado. Completa cada borrador antes de revisarlo.`
       );
       await open(selected);
@@ -241,8 +251,8 @@ export default function ColadosPanel({ headers, onMessage, onEditSample }: Props
         error instanceof Error && "status" in error && error.status === 409
           ? `El colado cambió: ${error.message} Vuelve a abrirlo antes de continuar.`
           : error instanceof Error
-          ? error.message
-          : "No se pudieron agregar las tomas.",
+            ? error.message
+            : "No se pudieron agregar las tomas.",
         true
       );
     } finally {
@@ -552,11 +562,22 @@ function PourFormModal({
     fechaColado: string;
     cliente: string;
     obra: string;
+    obraId: string;
     elemento: string;
     volumenM3: string;
     numeroTomas: number;
   };
-  setForm: (value: typeof form) => void;
+  setForm: React.Dispatch<
+    React.SetStateAction<{
+      fechaColado: string;
+      cliente: string;
+      obra: string;
+      obraId: string;
+      elemento: string;
+      volumenM3: string;
+      numeroTomas: number;
+    }>
+  >;
   loading: boolean;
   onClose: () => void;
   onSubmit: (event: FormEvent) => void;
@@ -603,6 +624,26 @@ function PourFormModal({
         <p className="muted" style={{ marginBottom: "16px" }}>
           Agrupa todas las tomas realizadas durante el mismo evento de colado.
         </p>
+
+        <div style={{ marginBottom: "16px" }}>
+          <ObraSelector
+            value={form.obraId || ""}
+            onChange={(selectedId, selectedObra) => {
+              if (selectedObra) {
+                setForm({
+                  ...form,
+                  obraId: selectedId,
+                  obra: selectedObra.nombre,
+                  cliente: selectedObra.cliente,
+                });
+              } else {
+                setForm({ ...form, obraId: "" });
+              }
+            }}
+            allowAll={false}
+            label="Catálogo de Obras (Autocompletar)"
+          />
+        </div>
 
         <div className="grid two pour-form">
           <label className="field">

@@ -9,6 +9,7 @@ export const scheduleFilterSchema = z.object({
   desde: z.string().regex(civilPattern).optional(),
   hasta: z.string().regex(civilPattern).optional(),
   fecha: z.string().regex(civilPattern).optional(),
+  obraId: z.string().cuid().optional(),
   q: z.string().trim().max(200).optional(),
   tipo: z.nativeEnum(TipoEspecimen).optional(),
   estado: z.nativeEnum(EstadoBitacora).optional(),
@@ -27,7 +28,7 @@ export type ScheduleFilters = z.infer<typeof scheduleFilterSchema>;
 type SpecimenSource = {
   id: string; numero: number; tipo: TipoEspecimen; edadDias: number | null; fechaEnsaye: Date | null;
   muestra: {
-    id: string; idMuestra: string; noMuestra: string; fechaMuestreo: Date; cliente: string; obra: string;
+    id: string; idMuestra: string; noMuestra: string; fechaMuestreo: Date; cliente: string; obra: string; obraId?: string | null;
     elemento: string | null; fcKgCm2: Prisma.Decimal | null; estatusBitacora: EstadoBitacora;
     colado: { id: string; folio: string } | null;
   };
@@ -58,6 +59,7 @@ export function scheduleItem(specimen: SpecimenSource) {
       fechaMuestreo: civilDate(specimen.muestra.fechaMuestreo),
       cliente: specimen.muestra.cliente,
       obra: specimen.muestra.obra,
+      obraId: specimen.muestra.obraId ?? null,
       elemento: specimen.muestra.elemento,
       fcKgCm2: specimen.muestra.fcKgCm2 == null ? null : Number(specimen.muestra.fcKgCm2),
       estatusBitacora: specimen.muestra.estatusBitacora,
@@ -81,11 +83,12 @@ export async function testSchedule(client: { especimen: { findMany(args: Prisma.
       muestra: {
         estatusBitacora: filters.estado || { not: "ANULADA" },
         ...(!filters.incluirBorradores ? { NOT: { estatusBitacora: "BORRADOR" } } : {}),
+        ...(filters.obraId ? { obraId: filters.obraId } : {}),
       },
       ...(filters.tipo ? { tipo: filters.tipo } : {}),
     },
     include: {
-      muestra: { select: { id: true, idMuestra: true, noMuestra: true, fechaMuestreo: true, cliente: true, obra: true, elemento: true, fcKgCm2: true, estatusBitacora: true, colado: { select: { id: true, folio: true } } } },
+      muestra: { select: { id: true, idMuestra: true, noMuestra: true, fechaMuestreo: true, cliente: true, obra: true, obraId: true, elemento: true, fcKgCm2: true, estatusBitacora: true, colado: { select: { id: true, folio: true } } } },
       asignacionesEquipo: { select: { codigoInternoSnapshot: true, estado: true }, orderBy: { asignadoEn: "desc" } },
     },
     orderBy: [{ fechaEnsaye: "asc" }, { muestra: { fechaMuestreo: "asc" } }, { numero: "asc" }],
@@ -113,7 +116,9 @@ export async function testSchedule(client: { especimen: { findMany(args: Prisma.
 }
 
 export function filtersFromUrl(url: URL, daily = false) {
-  const keys = daily ? ["fecha", "q", "tipo", "estado", "incluirBorradores"] : ["desde", "hasta", "q", "tipo", "estado", "incluirBorradores"];
+  const keys = daily
+    ? ["fecha", "q", "obraId", "tipo", "estado", "incluirBorradores"]
+    : ["desde", "hasta", "q", "obraId", "tipo", "estado", "incluirBorradores"];
   const raw = Object.fromEntries(keys.flatMap((key) => url.searchParams.has(key) ? [[key, url.searchParams.get(key)]] : []));
   if (daily && !url.searchParams.has("incluirBorradores")) raw.incluirBorradores = "false";
   return scheduleFilterSchema.safeParse(raw);

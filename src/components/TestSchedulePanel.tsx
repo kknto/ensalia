@@ -54,6 +54,7 @@ type Props = {
   headers: () => Record<string, string>;
   onMessage: (message: string, error?: boolean) => void;
   onOpenSample: (id: string) => void;
+  activeObraId?: string;
 };
 
 type Scope = "HOY" | "MANANA" | "PROXIMOS" | "VENCIDOS";
@@ -112,7 +113,7 @@ async function responseData(response: Response) {
   return data as ScheduleResponse;
 }
 
-export default function TestSchedulePanel({ headers, onMessage, onOpenSample }: Props) {
+export default function TestSchedulePanel({ headers, onMessage, onOpenSample, activeObraId }: Props) {
   const today = useMemo(civilToday, []);
   const [mode, setMode] = useState<"AGENDA" | "CALENDARIO">("AGENDA");
   const [scope, setScope] = useState<Scope>("HOY");
@@ -146,6 +147,7 @@ export default function TestSchedulePanel({ headers, onMessage, onOpenSample }: 
     if (query.trim()) params.set("q", query.trim());
     if (type) params.set("tipo", type);
     if (status) params.set("estado", status);
+    if (activeObraId) params.set("obraId", activeObraId);
     try {
       const data = await responseData(
         await fetch(`/api/ensayos/calendario?${params}`, { headers: headers() })
@@ -161,7 +163,7 @@ export default function TestSchedulePanel({ headers, onMessage, onOpenSample }: 
 
   useEffect(() => {
     void load();
-  }, [requestRange.from, requestRange.to, includeDrafts]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [requestRange.from, requestRange.to, includeDrafts, activeObraId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(
     () => ({

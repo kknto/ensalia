@@ -2,6 +2,7 @@ import { addCivilDays } from "@/lib/civil-date";
 
 export type View =
   | "inicio"
+  | "obras"
   | "colados"
   | "nueva"
   | "registros"
@@ -13,6 +14,18 @@ export type View =
   | "dispositivos"
   | "personalizacion"
   | "configuracion";
+
+export interface ObraSelectorItem {
+  id: string;
+  nombre: string;
+  cliente: string;
+  estado: string;
+  ciudad?: string | null;
+  direccion?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  fcDisenoDefault?: number | null;
+}
 
 export type Status = "BORRADOR" | "REVISADA" | "CERRADA" | "ANULADA";
 
@@ -32,6 +45,8 @@ export interface Sample {
   fechaMuestreo: string;
   cliente: string;
   obra: string;
+  obraId?: string | null;
+  obraRef?: { id: string; nombre: string; cliente: string; estado: string } | null;
   ciudad?: string;
   coordenadasColado?: string;
   latitud?: number | null;

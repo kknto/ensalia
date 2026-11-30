@@ -22,8 +22,21 @@ export async function POST(request: NextRequest, context: Context) {
       if (!muestra) throw new LinkConflict("Muestra no encontrada");
       if (muestra.version !== parsed.data.versionMuestra || muestra.estatusBitacora !== "BORRADOR") throw new LinkConflict("La muestra cambió o ya no está en borrador.");
       if (!muestra.colado?.esSintetico || muestra.colado._count.muestras !== 1) throw new LinkConflict("Sólo pueden vincularse muestras procedentes de un colado sintético individual.");
+      if (muestra.obraId && target.obraId && muestra.obraId !== target.obraId && !parsed.data.forzarSincronizacionObra) {
+        throw new LinkConflict(`La muestra pertenece a la obra "${muestra.obra}" y el colado a "${target.obra}". Active la sincronización forzada para alinear la obra.`);
+      }
       const numero = Math.max(0, ...target.muestras.map((m) => m.numeroDentroColado ?? 0)) + 1;
-      const moved = await tx.muestra.updateMany({ where: { id: muestra.id, version: muestra.version, estatusBitacora: "BORRADOR" }, data: { coladoId: id, numeroDentroColado: numero, version: { increment: 1 } } });
+      const moved = await tx.muestra.updateMany({
+        where: { id: muestra.id, version: muestra.version, estatusBitacora: "BORRADOR" },
+        data: {
+          coladoId: id,
+          numeroDentroColado: numero,
+          obraId: target.obraId,
+          obra: target.obra,
+          cliente: target.cliente,
+          version: { increment: 1 },
+        },
+      });
       if (moved.count !== 1) throw new LinkConflict("La muestra cambió durante la vinculación.");
       const targetChanged = await tx.colado.updateMany({ where: { id, version: target.version, estado: "ABIERTO" }, data: { version: { increment: 1 } } });
       if (targetChanged.count !== 1) throw new LinkConflict("El colado cambió durante la vinculación.");

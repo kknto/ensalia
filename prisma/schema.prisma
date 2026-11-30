@@ -20,6 +20,13 @@ enum EstadoRecoleccion {
   NO_RECOLECTADA
 }
 
+enum EstadoObra {
+  ACTIVA
+  PAUSADA
+  CERRADA
+  ARCHIVADA
+}
+
 enum EstadoColado {
   ABIERTO
   CERRADO
@@ -154,6 +161,39 @@ model Catalogo {
   @@index([tipo, activo])
 }
 
+model Obra {
+  id                  String         @id @default(cuid())
+  codigo              String?        @unique
+  nombre              String
+  nombreNormalizado   String
+  cliente             String
+  clienteNormalizado  String
+  estado              EstadoObra     @default(ACTIVA)
+  ciudad              String?
+  direccion           String?
+  coordenadasTexto    String?
+  latitud             Float?
+  longitud            Float?
+  precisionM          Float?
+  radioM              Int?           @default(250)
+  fcDisenoDefault     Decimal?
+  residenteObra       String?
+  telefonoResidente   String?
+  observaciones       String?
+  perfilClienteId     String?
+  creadoEn            DateTime       @default(now())
+  actualizadoEn       DateTime       @updatedAt
+
+  perfilCliente       PerfilCliente? @relation(fields: [perfilClienteId], references: [id])
+  muestras            Muestra[]
+  colados             Colado[]
+
+  @@unique([clienteNormalizado, nombreNormalizado])
+  @@index([estado, actualizadoEn])
+  @@index([nombreNormalizado])
+  @@index([clienteNormalizado])
+}
+
 model Muestra {
   id                        String             @id @default(cuid())
   idMuestra                 String             @unique
@@ -244,10 +284,14 @@ model Muestra {
   dispositivoOrigenId       String?
   dispositivoOrigen         DispositivoMovil?   @relation(fields: [dispositivoOrigenId], references: [id])
   fotos                     FotoMuestra[]
+  obraId                    String?
+  obraRef                   Obra?              @relation(fields: [obraId], references: [id], onDelete: Restrict)
 
   @@unique([coladoId, numeroDentroColado])
   @@index([fechaMuestreo])
   @@index([cliente, obra])
+  @@index([obraId, fechaMuestreo])
+  @@index([obraId, estatusBitacora])
   @@index([estatusBitacora, estatusRecoleccion])
   @@index([perfilClienteId, versionPerfilId])
   @@index([coladoId, creadoEn])
@@ -298,9 +342,12 @@ model Colado {
   altitudM                  Float?
   gpsCapturadoEn            DateTime?
   gpsEstado                 String?
+  obraId                    String?
+  obraRef                   Obra?          @relation(fields: [obraId], references: [id], onDelete: Restrict)
 
   @@index([fechaColado])
   @@index([cliente, obra])
+  @@index([obraId, fechaColado])
   @@index([estado, actualizadoEn])
 }
 
@@ -383,6 +430,7 @@ model PerfilCliente {
   valoresCatalogo    ValorCatalogoPerfil[]
   secuenciasFolio    SecuenciaFolio[]
   colados            Colado[]
+  obras              Obra[]
 
   @@index([activo, nombreInterno])
 }

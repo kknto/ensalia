@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { TipoFallaConcreto } from "@prisma/client";
 import { ParsedBlockResult, CorporateExcelDataset, CorporateExcelSpecimenItem } from "./types";
 import { generateCorporateExcelWorkbook } from "./exporter";
+import { resolveOrCreateObra } from "@/lib/obras/service";
 
 export interface ReconciliationResult {
   creados: number;
@@ -50,12 +51,14 @@ export async function reconcileAndPersistImportedBatch(
   // 2. Si no existe, crear la Muestra
   if (!muestra) {
     const primerColado = parsed.specimens[0]?.fechaColado || new Date();
+    const resolvedObra = await resolveOrCreateObra(prisma, { cliente, obra });
     muestra = await prisma.muestra.create({
       data: {
         idMuestra: rawIdMuestra,
         noMuestra: rawIdMuestra,
-        cliente,
-        obra,
+        cliente: resolvedObra.cliente,
+        obra: resolvedObra.nombre,
+        obraId: resolvedObra.id,
         elemento: String(meta.elemento || "Concreto importado Excel"),
         fechaMuestreo: primerColado,
         fcKgCm2: fcDiseno,

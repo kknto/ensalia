@@ -1,8 +1,12 @@
-import { PrismaClient, TipoCatalogo } from "@prisma/client";
+import { TipoCatalogo } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { DEFAULT_PROFILE_CONFIGURATION, DEFAULT_PROFILE_KEY } from "../src/lib/config/defaults";
-const prisma = new PrismaClient();
+import { prisma, ensureSqlitePragmas } from "../src/lib/prisma";
+import { reconcileObrasPostBackfill } from "../src/lib/obras/service";
+
 async function main() {
+  await ensureSqlitePragmas(prisma);
+
   const operator = await prisma.operador.upsert({ where: { nombre: "Captura oficina" }, update: {}, create: { nombre: "Captura oficina" } });
   const values: [TipoCatalogo, string][] = [
     ["TIPO_CONCRETO", "Concreto convencional"], ["CEMENTO", "CPC 30R"], ["CONCRETERA", "Por capturar"],
@@ -30,10 +34,15 @@ async function main() {
     validadaEn: new Date(), publicadaEn: new Date(),
   } });
   await prisma.perfilCliente.update({ where: { id: profile.id }, data: { versionPublicadaId: version.id } });
+
+  // Post-backfill determinista para catálogo de obras
+  await reconcileObrasPostBackfill(prisma);
 }
+
 function normalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(normalize);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, normalize(item)]));
   return value;
 }
+
 main().finally(() => prisma.$disconnect());

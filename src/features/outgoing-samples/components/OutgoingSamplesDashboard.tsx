@@ -23,11 +23,13 @@ import { DispatchManifest, PendingSample } from "../types";
 interface OutgoingSamplesDashboardProps {
   onMessage: (message: string, error?: boolean) => void;
   headers: () => Record<string, string>;
+  activeObraId?: string;
 }
 
 export function OutgoingSamplesDashboard({
   onMessage,
   headers,
+  activeObraId,
 }: OutgoingSamplesDashboardProps) {
   const [activeTab, setActiveTab] = useState<"pendientes" | "despachos">("pendientes");
   const [pendingSamples, setPendingSamples] = useState<PendingSample[]>([]);
@@ -40,9 +42,14 @@ export function OutgoingSamplesDashboard({
   const loadData = async () => {
     setLoading(true);
     try {
+      const pParams = new URLSearchParams();
+      if (activeObraId) pParams.set("obraId", activeObraId);
+      const dParams = new URLSearchParams();
+      if (activeObraId) dParams.set("obraId", activeObraId);
+
       const [resPendientes, resDespachos] = await Promise.all([
-        fetch("/api/despachos/pendientes", { headers: headers() }),
-        fetch("/api/despachos", { headers: headers() }),
+        fetch(`/api/despachos/pendientes?${pParams}`, { headers: headers() }),
+        fetch(`/api/despachos?${dParams}`, { headers: headers() }),
       ]);
 
       if (!resPendientes.ok || !resDespachos.ok) {
@@ -68,7 +75,7 @@ export function OutgoingSamplesDashboard({
 
   useEffect(() => {
     void loadData();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeObraId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kpis = useMemo(() => {
     const enRiesgo = pendingSamples.filter(
@@ -156,8 +163,8 @@ export function OutgoingSamplesDashboard({
         nuevoEstado === "EN_TRANSITO"
           ? "Ruta en tránsito hacia laboratorio."
           : nuevoEstado === "COMPLETADO"
-          ? "Muestras recibidas e ingresadas a curado húmedo."
-          : "Manifiesto cancelado.";
+            ? "Muestras recibidas e ingresadas a curado húmedo."
+            : "Manifiesto cancelado.";
       onMessage(msg);
       await loadData();
     } catch (error) {
@@ -446,13 +453,12 @@ export function OutgoingSamplesDashboard({
                       </td>
                       <td>
                         <span
-                          className={`pill ${
-                            d.estado === "COMPLETADO"
-                              ? "pill-success"
-                              : d.estado === "EN_TRANSITO"
+                          className={`pill ${d.estado === "COMPLETADO"
+                            ? "pill-success"
+                            : d.estado === "EN_TRANSITO"
                               ? "pill-warning"
                               : "pill-default"
-                          }`}
+                            }`}
                         >
                           {d.estado.replace("_", " ")}
                         </span>

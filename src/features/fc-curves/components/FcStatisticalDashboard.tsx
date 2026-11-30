@@ -33,11 +33,13 @@ import { EnsayeItem, EstadisticasFc, FotoEnsaye } from "../types";
 interface FcStatisticalDashboardProps {
   onMessage: (message: string, error?: boolean) => void;
   headers: () => Record<string, string>;
+  activeObraId?: string;
 }
 
 export function FcStatisticalDashboard({
   onMessage,
   headers,
+  activeObraId,
 }: FcStatisticalDashboardProps) {
   const [ensayes, setEnsayes] = useState<EnsayeItem[]>([]);
   const [estadisticas, setEstadisticas] = useState<EstadisticasFc>({
@@ -52,7 +54,14 @@ export function FcStatisticalDashboard({
   const [loading, setLoading] = useState(true);
   const [filtroCliente, setFiltroCliente] = useState("");
   const [filtroObra, setFiltroObra] = useState("");
+  const [filtroObraId, setFiltroObraId] = useState(activeObraId || "");
   const [filtroEdad, setFiltroEdad] = useState("");
+
+  useEffect(() => {
+    if (activeObraId !== undefined) {
+      setFiltroObraId(activeObraId);
+    }
+  }, [activeObraId]);
 
   // Modales
   const [showCaptureModal, setShowCaptureModal] = useState(false);
@@ -106,6 +115,7 @@ export function FcStatisticalDashboard({
       const params = new URLSearchParams();
       if (filtroCliente) params.set("cliente", filtroCliente);
       if (filtroObra) params.set("obra", filtroObra);
+      if (filtroObraId) params.set("obraId", filtroObraId);
       if (filtroEdad) params.set("edadDias", filtroEdad);
 
       const res = await fetch(`/api/ensayes?${params}`, { headers: headers() });
@@ -162,7 +172,7 @@ export function FcStatisticalDashboard({
 
   useEffect(() => {
     void loadData();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filtroCliente, filtroObra, filtroObraId, filtroEdad]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectedEspInfo = useMemo(() => {
     return especimenesPendientes.find((e) => e.id === selectedEspecimenId);

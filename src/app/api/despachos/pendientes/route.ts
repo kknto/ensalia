@@ -10,12 +10,25 @@ export async function GET(request: NextRequest) {
 
   try {
     const now = new Date();
+    const url = new URL(request.url);
+    const obraId = url.searchParams.get("obraId");
+    const q = url.searchParams.get("q")?.trim();
 
     // Muestras que aún no están cerradas ni anuladas y cuyo estatus de recolección está pendiente
     const muestras = await prisma.muestra.findMany({
       where: {
         estatusBitacora: { not: "ANULADA" },
         estatusRecoleccion: { in: ["PENDIENTE", "NO_RECOLECTADA"] },
+        ...(obraId ? { obraId } : {}),
+        ...(q ? {
+          OR: [
+            { idMuestra: { contains: q } },
+            { noMuestra: { contains: q } },
+            { cliente: { contains: q } },
+            { obra: { contains: q } },
+            { remision: { contains: q } },
+          ],
+        } : {}),
       },
       include: {
         creador: { select: { id: true, nombre: true } },
@@ -54,6 +67,7 @@ export async function GET(request: NextRequest) {
         idMuestra: m.idMuestra,
         cliente: m.cliente,
         obra: m.obra,
+        obraId: m.obraId,
         localizacion: m.localizacion,
         elemento: m.elemento,
         fechaMuestreo: m.fechaMuestreo,

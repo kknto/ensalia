@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getOperator, unauthorized } from "@/lib/auth";
 import { errorResponse, parseJson } from "@/lib/api";
 import { requireModule } from "@/lib/licensing/guard";
-import { CodigoModulo, EstadoDespacho, TipoDespacho } from "@prisma/client";
+import { CodigoModulo, EstadoDespacho, Prisma, TipoDespacho } from "@prisma/client";
 import { z } from "zod";
 
 const createDespachoSchema = z.object({
@@ -28,9 +28,21 @@ export async function GET(request: NextRequest) {
 
   const url = new URL(request.url);
   const estadoParam = url.searchParams.get("estado") as EstadoDespacho | null;
+  const obraId = url.searchParams.get("obraId");
+  const q = url.searchParams.get("q")?.trim();
 
   try {
-    const whereClause = estadoParam ? { estado: estadoParam } : {};
+    const whereClause: Prisma.DespachoMuestraWhereInput = {
+      ...(estadoParam ? { estado: estadoParam } : {}),
+      ...(obraId ? { items: { some: { muestra: { obraId } } } } : {}),
+      ...(q ? {
+        OR: [
+          { folio: { contains: q } },
+          { destino: { contains: q } },
+          { items: { some: { muestra: { OR: [{ cliente: { contains: q } }, { obra: { contains: q } }] } } } },
+        ],
+      } : {}),
+    };
 
     const despachos = await prisma.despachoMuestra.findMany({
       where: whereClause,
@@ -44,6 +56,7 @@ export async function GET(request: NextRequest) {
                 idMuestra: true,
                 cliente: true,
                 obra: true,
+                obraId: true,
                 fechaMuestreo: true,
                 numeroEspecimenes: true,
               },

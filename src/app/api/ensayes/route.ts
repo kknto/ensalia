@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getOperator, unauthorized } from "@/lib/auth";
 import { errorResponse, parseJson } from "@/lib/api";
 import { requireModule } from "@/lib/licensing/guard";
-import { CodigoModulo, CondicionHumedad, TipoFallaConcreto } from "@prisma/client";
+import { CodigoModulo, CondicionHumedad, Prisma, TipoFallaConcreto } from "@prisma/client";
 import { z } from "zod";
 
 const createEnsayeSchema = z.object({
@@ -28,12 +28,24 @@ export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const cliente = url.searchParams.get("cliente");
   const obra = url.searchParams.get("obra");
+  const obraId = url.searchParams.get("obraId");
+  const fcDiseno = url.searchParams.get("fcDiseno");
   const edadDias = url.searchParams.get("edadDias");
 
   try {
-    const where: Record<string, unknown> = {};
-    if (cliente) where.especimen = { muestra: { cliente: { contains: cliente } } };
-    if (obra) where.especimen = { ...(where.especimen as object || {}), muestra: { obra: { contains: obra } } };
+    const muestraWhere: Prisma.MuestraWhereInput = {};
+    if (cliente) muestraWhere.cliente = { contains: cliente };
+    if (obra) muestraWhere.obra = { contains: obra };
+    if (obraId) muestraWhere.obraId = obraId;
+    if (fcDiseno) {
+      const parsedFc = parseFloat(fcDiseno);
+      if (!isNaN(parsedFc) && parsedFc > 0) muestraWhere.fcKgCm2 = parsedFc;
+    }
+
+    const where: Prisma.EnsayeCompresionWhereInput = {};
+    if (Object.keys(muestraWhere).length > 0) {
+      where.especimen = { muestra: muestraWhere };
+    }
     if (edadDias) where.edadRealDias = parseInt(edadDias, 10);
 
     const ensayes = await prisma.ensayeCompresion.findMany({
@@ -47,6 +59,7 @@ export async function GET(request: NextRequest) {
                 idMuestra: true,
                 cliente: true,
                 obra: true,
+                obraId: true,
                 fcKgCm2: true,
                 tipoConcreto: true,
                 fechaMuestreo: true,
@@ -60,6 +73,14 @@ export async function GET(request: NextRequest) {
       },
       orderBy: { fechaHoraEnsaye: "desc" },
     });
+
+    // Extraer resistencias de diseño disponibles
+    const fcSet = new Set<number>();
+    for (const e of ensayes) {
+      const fc = Number(e.especimen?.muestra?.fcKgCm2);
+      if (fc && !isNaN(fc) && fc > 0) fcSet.add(fc);
+    }
+    const fcDisponibles = Array.from(fcSet).sort((a, b) => a - b);
 
     // Calcular estadísticas ACI 214R / Gauss si hay registros
     const resistencias = ensayes.map((e) => Number(e.resistenciaKgCm2)).filter((r) => !isNaN(r) && r > 0);
@@ -95,6 +116,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       ensayes,
+      fcDisponibles,
       estadisticas: {
         totalMuestras: n,
         media: Math.round(media * 10) / 10,

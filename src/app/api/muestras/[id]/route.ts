@@ -5,15 +5,17 @@ import { getOperator, unauthorized } from "@/lib/auth";
 import { muestraSchema, validateRanges } from "@/lib/validation";
 import { serialize } from "@/lib/serialize";
 import { errorResponse, parseJson } from "@/lib/api";
+import { resolveOrCreateObra } from "@/lib/obras/service";
 
 const include = {
   especimenes: { orderBy: { numero: "asc" as const } },
   creador: true,
   revisor: true,
   cerrador: true,
+  obraRef: { select: { id: true, nombre: true, cliente: true, estado: true } },
   auditorias: { orderBy: { creadoEn: "desc" as const }, include: { operador: true } },
   asignacionesEquipo: { where: { estado: "ASIGNADA" as const }, include: { equipo: { include: { tipo: true } }, especimen: true } },
-  colado: { select: { estado: true, esSintetico: true } },
+  colado: { select: { id: true, estado: true, esSintetico: true } },
 };
 type Context = { params: Promise<{ id: string }> };
 
@@ -51,6 +53,43 @@ export async function PATCH(request: NextRequest, context: Context) {
       if (current.colado && current.colado.estado !== "ABIERTO") return { status: 409 as const, error: "El colado está cerrado o anulado y sus muestras ya no pueden modificarse." };
       if (current.estatusBitacora === "CERRADA" || current.estatusBitacora === "ANULADA") return { status: 409 as const, error: "Una muestra cerrada o anulada no puede editarse." };
       if (current.asignacionesEquipo.length) return { status: 409 as const, error: "Devuelva los equipos asignados antes de editar la muestra." };
+
+      const resolvedObra = await resolveOrCreateObra(tx, {
+        obraId: d.obraId,
+        obra: d.obra,
+        cliente: d.cliente,
+        ciudad: d.ciudad,
+        direccion: d.direccion,
+        coordenadasColado: d.coordenadasColado,
+        latitud: d.latitud,
+        longitud: d.longitud,
+        precisionM: d.precisionM,
+        residenteObra: d.residenteObra,
+      });
+
+      if (current.colado && !current.colado.esSintetico) {
+        if (current.obraId && resolvedObra.id !== current.obraId) {
+          return {
+            status: 409 as const,
+            error: "Esta muestra pertenece a un colado compartido. Para cambiar la obra, modifique el colado padre o desvincule la muestra.",
+          };
+        }
+      } else if (current.colado && current.colado.esSintetico) {
+        await tx.colado.update({
+          where: { id: current.colado.id },
+          data: {
+            obraId: resolvedObra.id,
+            obra: resolvedObra.nombre,
+            cliente: resolvedObra.cliente,
+            ciudad: d.ciudad ?? undefined,
+            direccion: d.direccion ?? undefined,
+            coordenadasColado: d.coordenadasColado ?? undefined,
+            latitud: d.latitud ?? undefined,
+            longitud: d.longitud ?? undefined,
+          },
+        });
+      }
+
       const currentSpecimenIds = new Set(current.especimenes.map((item) => item.id));
       const incomingIds = new Set(especimenes.flatMap((item) => item.id ? [item.id] : []));
       if ([...incomingIds].some((specimenId) => !currentSpecimenIds.has(specimenId))) return { status: 400 as const, error: "Uno de los especímenes no pertenece a esta muestra." };
@@ -60,10 +99,15 @@ export async function PATCH(request: NextRequest, context: Context) {
         if (historicalAssignments) return { status: 409 as const, error: "No se puede eliminar un espécimen con historial de moldes. Registre la incidencia sin borrar su identidad." };
       }
       const changed = await tx.muestra.updateMany({ where: { id, estatusBitacora: current.estatusBitacora, version: current.version }, data: {
-        ...sampleData, fechaMuestreo: new Date(d.fechaMuestreo), salidaPlanta: d.salidaPlanta ? new Date(d.salidaPlanta) : null,
+        ...sampleData,
+        obraId: resolvedObra.id,
+        obra: resolvedObra.nombre,
+        cliente: resolvedObra.cliente,
+        fechaMuestreo: new Date(d.fechaMuestreo), salidaPlanta: d.salidaPlanta ? new Date(d.salidaPlanta) : null,
         llegadaObra: d.llegadaObra ? new Date(d.llegadaObra) : null, inicioDescarga: d.inicioDescarga ? new Date(d.inicioDescarga) : null,
         finDescarga: d.finDescarga ? new Date(d.finDescarga) : null,
         elaboracionMuestra: d.elaboracionMuestra ? new Date(d.elaboracionMuestra) : null,
+        gpsCapturadoEn: d.gpsCapturadoEn ? new Date(d.gpsCapturadoEn) : null,
         version: { increment: 1 },
         ...(current.estatusBitacora === "REVISADA" ? { estatusBitacora: "BORRADOR", revisadoEn: null, revisorId: null } : {}),
       } });

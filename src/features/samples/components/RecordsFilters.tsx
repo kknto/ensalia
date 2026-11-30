@@ -2,12 +2,15 @@
 
 import { Download, FileSpreadsheet, Search } from "lucide-react";
 import { states } from "../types";
+import { ObraSelector } from "@/components/common/ObraSelector";
 
 interface RecordsFiltersProps {
   query: string;
   setQuery: (v: string) => void;
   stateFilter: string;
   setStateFilter: (v: string) => void;
+  obraId?: string;
+  setObraId?: (v: string) => void;
   from: string;
   setFrom: (v: string) => void;
   to: string;
@@ -22,6 +25,8 @@ export function RecordsFilters({
   setQuery,
   stateFilter,
   setStateFilter,
+  obraId,
+  setObraId,
   from,
   setFrom,
   to,
@@ -57,6 +62,18 @@ export function RecordsFilters({
           />
         </div>
       </label>
+
+      {setObraId && (
+        <div className="field">
+          <ObraSelector
+            value={obraId || ""}
+            onChange={setObraId}
+            allowAll
+            label="Obra"
+            labelAll="Todas las obras"
+          />
+        </div>
+      )}
 
       <label className="field">
         <span>Estado</span>

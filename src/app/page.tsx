@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   BarChart2,
   Boxes,
+  Building2,
   ClipboardCheck,
   Clock,
   Database,
@@ -24,6 +25,8 @@ import PersonalizationPanel from "@/components/personalizacion/PersonalizationPa
 import TestSchedulePanel from "@/components/TestSchedulePanel";
 import { OutgoingSamplesDashboard } from "@/features/outgoing-samples/components/OutgoingSamplesDashboard";
 import { FcStatisticalDashboard } from "@/features/fc-curves/components/FcStatisticalDashboard";
+import { ObrasPanel } from "@/features/obras/components/ObrasPanel";
+import { ObraExpedienteView } from "@/features/obras/components/ObraExpedienteView";
 
 import { CodigoModulo, NivelSuscripcion } from "@prisma/client";
 import { SubscriptionProvider } from "@/features/subscriptions/context/SubscriptionContext";
@@ -57,6 +60,8 @@ import { SampleFormView } from "@/features/samples/components/SampleFormView";
 import { SettingsView } from "@/features/samples/components/SettingsView";
 import { HelpButton } from "@/components/common/HelpButton";
 import { HelpModal } from "@/components/common/HelpModal";
+import { ObraSelector } from "@/components/common/ObraSelector";
+import { ObraSelectorItem } from "@/features/samples/types";
 
 function HomeContent() {
   const [view, setView] = useState<View>("inicio");
@@ -70,6 +75,11 @@ function HomeContent() {
   const [stateFilter, setStateFilter] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+  // Ámbito de Obra
+  const [activeObraId, setActiveObraId] = useState<string>("");
+  const [obrasCatalog, setObrasCatalog] = useState<ObraSelectorItem[]>([]);
+  const [selectedObraExpedienteId, setSelectedObraExpedienteId] = useState<string | null>(null);
 
   // Operador y autenticación local
   const [operator, setOperator] = useState("Captura oficina");
@@ -119,6 +129,8 @@ function HomeContent() {
 
   const helpKey = useMemo(() => {
     switch (view) {
+      case "obras":
+        return "obras";
       case "nueva":
         return "nueva";
       case "colados":
@@ -150,7 +162,10 @@ function HomeContent() {
   useEffect(() => {
     const saved = window.localStorage.getItem("labsico.operator");
     if (saved) setOperator(saved);
-    void load();
+    const savedObra = window.localStorage.getItem("labsico.activeObraId");
+    if (savedObra) setActiveObraId(savedObra);
+    void loadObrasCatalog();
+    void load(savedObra ? { obraId: savedObra } : undefined);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -247,15 +262,40 @@ function HomeContent() {
     return data;
   }
 
-  async function load(overrides?: { estado?: string }) {
+  async function loadObrasCatalog() {
+    try {
+      const res = await fetch("/api/obras?mode=selector");
+      if (res.ok) {
+        const data = await res.json();
+        setObrasCatalog(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // Ignorar errores en selector de fondo
+    }
+  }
+
+  const handleActiveObraChange = (id: string) => {
+    setActiveObraId(id);
+    if (id) {
+      window.localStorage.setItem("labsico.activeObraId", id);
+    } else {
+      window.localStorage.removeItem("labsico.activeObraId");
+    }
+    void load({ obraId: id });
+  };
+
+  async function load(overrides?: { estado?: string; obraId?: string }) {
     setLoading(true);
     notify();
     const params = new URLSearchParams();
     const status = overrides?.estado ?? stateFilter;
+    const obraId = overrides?.obraId !== undefined ? overrides.obraId : activeObraId;
     if (query) params.set("q", query);
     if (status) params.set("estado", status);
+    if (obraId) params.set("obraId", obraId);
     if (from) params.set("desde", from);
     if (to) params.set("hasta", to);
+    params.set("limit", "500");
     try {
       setRows(await readResponse(await fetch(`/api/muestras?${params}`)));
     } catch (reason) {
@@ -296,6 +336,9 @@ function HomeContent() {
   function executeNavigation(next: View) {
     notify();
     setSelected(null);
+    if (next !== "obras") {
+      setSelectedObraExpedienteId(null);
+    }
     setView(next);
     if (next === "registros" || next === "pendientes" || next === "inicio") {
       void load(next === "pendientes" ? { estado: "" } : undefined);
@@ -572,6 +615,7 @@ function HomeContent() {
     {
       title: "Campo y Muestreo",
       items: [
+        { key: "obras" as View, label: "Obras", icon: Building2 },
         { key: "colados" as View, label: "Colados", icon: Layers },
       ],
     },
@@ -662,6 +706,7 @@ function HomeContent() {
               {(
                 {
                   inicio: "Inicio",
+                  obras: selectedObraExpedienteId ? "Expediente de Obra" : "Catálogo de Obras",
                   colados: "Colados",
                   nueva: form.id ? "Editar muestra" : "Nueva muestra",
                   registros: "Registros",
@@ -677,7 +722,30 @@ function HomeContent() {
               )[view]}
             </h1>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+            {[
+              "inicio",
+              "obras",
+              "colados",
+              "nueva",
+              "registros",
+              "pendientes",
+              "salidas",
+              "curvas",
+              "ensayos",
+            ].includes(view) ? (
+              <div style={{ minWidth: "220px", maxWidth: "340px" }}>
+                <ObraSelector
+                  value={activeObraId}
+                  onChange={handleActiveObraChange}
+                  obras={obrasCatalog}
+                  allowAll
+                  labelAll="Todas las obras (Global)"
+                />
+              </div>
+            ) : (
+              <span className="local-pill">Ámbito: Global del laboratorio</span>
+            )}
             <HelpButton onClick={() => setHelpOpen(true)} label="Guía de pantalla (F1)" />
             <SubscriptionBadge />
             <span className="local-pill">Disponible en esta PC</span>
@@ -692,6 +760,41 @@ function HomeContent() {
           onClearError={() => setError("")}
         />
 
+        {/* Aviso de filtrado activo por obra (Anti-ceguera) */}
+        {activeObraId &&
+          ["inicio", "colados", "nueva", "registros", "pendientes", "salidas", "curvas", "ensayos"].includes(view) && (
+            <div
+              className="notice"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                marginBottom: "16px",
+                borderLeft: "4px solid var(--brand, #1e4b3c)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Building2 size={18} style={{ color: "var(--brand, #1e4b3c)", flexShrink: 0 }} />
+                <span>
+                  Filtrando operaciones únicamente por la obra:{" "}
+                  <strong>
+                    {obrasCatalog.find((o) => o.id === activeObraId)?.nombre || "Obra seleccionada"}
+                  </strong>{" "}
+                  ({obrasCatalog.find((o) => o.id === activeObraId)?.cliente || "Cliente"}).
+                </span>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                style={{ padding: "4px 10px", fontSize: "13px", whiteSpace: "nowrap" }}
+                onClick={() => handleActiveObraChange("")}
+              >
+                Ver todas las obras
+              </button>
+            </div>
+          )}
+
         {/* Vistas principales */}
         {view === "inicio" && (
           <DashboardView
@@ -703,9 +806,38 @@ function HomeContent() {
           />
         )}
 
+        {view === "obras" && (
+          selectedObraExpedienteId ? (
+            <ObraExpedienteView
+              obraId={selectedObraExpedienteId}
+              onBack={() => setSelectedObraExpedienteId(null)}
+              onSetGlobalObra={(id) => handleActiveObraChange(id)}
+              onEditObra={(obra) => {
+                // Abrir edición o recargar
+                void loadObrasCatalog();
+              }}
+              headers={headers}
+              onMessage={(value, failed) =>
+                notify(failed ? "" : value, failed ? value : "")
+              }
+            />
+          ) : (
+            <ObrasPanel
+              activeObraId={activeObraId}
+              onOpenExpediente={(id) => setSelectedObraExpedienteId(id)}
+              onSetGlobalObra={(id) => handleActiveObraChange(id)}
+              headers={headers}
+              onMessage={(value, failed) =>
+                notify(failed ? "" : value, failed ? value : "")
+              }
+            />
+          )
+        )}
+
         {view === "colados" && (
           <ColadosPanel
             headers={headers}
+            activeObraId={activeObraId}
             onMessage={(value, failed) =>
               notify(failed ? "" : value, failed ? value : "")
             }
@@ -739,6 +871,8 @@ function HomeContent() {
               setQuery={setQuery}
               stateFilter={stateFilter}
               setStateFilter={setStateFilter}
+              obraId={activeObraId}
+              setObraId={handleActiveObraChange}
               from={from}
               setFrom={setFrom}
               to={to}
@@ -749,6 +883,7 @@ function HomeContent() {
                 const params = new URLSearchParams();
                 if (query) params.set("q", query);
                 if (stateFilter) params.set("estado", stateFilter);
+                if (activeObraId) params.set("obraId", activeObraId);
                 if (from) params.set("desde", from);
                 if (to) params.set("hasta", to);
                 window.location.href = template
@@ -778,6 +913,7 @@ function HomeContent() {
           >
             <OutgoingSamplesDashboard
               headers={headers}
+              activeObraId={activeObraId}
               onMessage={(value, failed) =>
                 notify(failed ? "" : value, failed ? value : "")
               }
@@ -794,6 +930,7 @@ function HomeContent() {
           >
             <FcStatisticalDashboard
               headers={headers}
+              activeObraId={activeObraId}
               onMessage={(value, failed) =>
                 notify(failed ? "" : value, failed ? value : "")
               }
@@ -810,6 +947,7 @@ function HomeContent() {
           >
             <TestSchedulePanel
               headers={headers}
+              activeObraId={activeObraId}
               onMessage={(value, failed) =>
                 notify(failed ? "" : value, failed ? value : "")
               }
