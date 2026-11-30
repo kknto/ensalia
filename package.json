@@ -33,6 +33,7 @@
     "@types/react-dom": "^19.1.7",
     "prisma": "^6.16.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "wrangler": "^4.169.1"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ensalia",
+  "compatibility_date": "2024-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ensalia-lab-principal",
+      "database_id": "0ce43fce-86d7-4583-915f-abae5663872b"
+    }
+  ]
+}
