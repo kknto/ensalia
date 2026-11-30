@@ -14,6 +14,7 @@ lerna-debug.log*
 
 # --- Artefactos de Compilacion y Empaquetado ---
 .next/
+.open-next/
 /out/
 /build/
 /dist/
