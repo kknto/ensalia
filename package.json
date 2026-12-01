@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "node scripts/build.mjs",
+    "build:next": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -12,10 +13,11 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "cloudflare:build": "opennextjs-cloudflare build",
-    "deploy": "opennextjs-cloudflare build && wrangler deploy"
+    "cloudflare:build": "node scripts/build.mjs --cloudflare",
+    "deploy": "node scripts/build.mjs --cloudflare && wrangler deploy"
   },
   "dependencies": {
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.16.2",
     "@types/leaflet": "^1.9.23",
     "exceljs": "^4.4.0",
