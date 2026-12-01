@@ -1,13 +1,18 @@
+import { Prisma } from "@prisma/client";
 import { prisma, ensureSqlitePragmas } from "../src/lib/prisma";
 import * as fs from "fs";
 import * as path from "path";
 
 function escapeSql(value: any): string {
   if (value === null || value === undefined) return "NULL";
-  if (typeof value === "number") return String(value);
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "NULL";
   if (typeof value === "boolean") return value ? "1" : "0";
   if (typeof value === "bigint") return value.toString();
   if (value instanceof Date) return `'${value.toISOString()}'`;
+  if (Prisma.Decimal.isDecimal(value)) return value.toString();
+  if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
+    return `X'${Buffer.from(value).toString("hex")}'`;
+  }
   if (typeof value === "object") return `'${JSON.stringify(value).replace(/'/g, "''")}'`;
   return `'${String(value).replace(/'/g, "''")}'`;
 }
