@@ -14,5 +14,11 @@
       "database_name": "ensalia-lab-principal",
       "database_id": "0ce43fce-86d7-4583-915f-abae5663872b"
     }
+  ],
+  "routes": [
+    {
+      "pattern": "app.labsico.tech",
+      "custom_domain": true
+    }
   ]
 }
