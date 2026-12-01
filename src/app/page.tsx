@@ -741,15 +741,14 @@ function HomeContent() {
                   onChange={handleActiveObraChange}
                   obras={obrasCatalog}
                   allowAll
-                  labelAll="Todas las obras (Global)"
+                  labelAll="Todas las obras"
                 />
               </div>
             ) : (
-              <span className="local-pill">Ámbito: Global del laboratorio</span>
+              <span className="local-pill">Vista general del laboratorio</span>
             )}
             <HelpButton onClick={() => setHelpOpen(true)} label="Guía de pantalla (F1)" />
             <SubscriptionBadge />
-            <span className="local-pill">Disponible en esta PC</span>
           </div>
         </header>
 

@@ -33,7 +33,7 @@ export function SubscriptionBadge() {
 
   return (
     <div
-      title={info ? `${info.titular} · ${info.diasRestantes ? `${info.diasRestantes} días restantes` : "Vigente"}` : "Licencia Local"}
+      title={info ? `${info.titular} · ${info.diasRestantes ? `${info.diasRestantes} días restantes` : "Vigente"}` : "Licencia Activa"}
       style={{
         display: "inline-flex",
         alignItems: "center",

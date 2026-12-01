@@ -56,7 +56,7 @@ export function SettingsView({
           Sólo completa el código si fue configurado y requerido durante la instalación del laboratorio.
         </p>
         <label className="field">
-          <span>Código de acceso local</span>
+          <span>Código de operador</span>
           <input
             type="password"
             value={accessCode}
@@ -67,37 +67,23 @@ export function SettingsView({
         </label>
       </section>
 
-      <section className="card unavailable">
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-          <ShieldAlert size={22} style={{ color: "var(--muted)" }} />
-          <h2 style={{ margin: 0 }}>Respaldo y Restauración</h2>
-        </div>
-        <p>
-          Esta función requiere integración con el servicio local de Windows (`RESPALDAR-ENSALIA.cmd`). No se ejecuta desde la interfaz web para prevenir respaldos incompletos con transacciones abiertas en SQLite.
-        </p>
-        <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
-          <button disabled>Crear respaldo</button>
-          <button disabled>Restaurar respaldo</button>
-        </div>
-      </section>
-
       <section className="card">
         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
           <Laptop size={22} style={{ color: "var(--brand)" }} />
-          <h2 style={{ margin: 0 }}>Acerca del Sistema</h2>
+          <h2 style={{ margin: 0 }}>Acerca de Ensalia</h2>
         </div>
         <dl className="detail-grid">
           <div>
-            <dt>Modo</dt>
-            <dd>Aplicación local de laboratorio</dd>
+            <dt>Plataforma</dt>
+            <dd>Control de Calidad de Concreto</dd>
           </div>
           <div>
-            <dt>Versión</dt>
-            <dd>0.1.0 (Producción)</dd>
+            <dt>Edición</dt>
+            <dd>Operativa en la Nube</dd>
           </div>
           <div>
-            <dt>Entorno</dt>
-            <dd>Next.js 15 + Prisma 6 + SQLite</dd>
+            <dt>Organización</dt>
+            <dd>LABSICO</dd>
           </div>
         </dl>
       </section>
