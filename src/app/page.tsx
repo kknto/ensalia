@@ -58,6 +58,7 @@ import { RecordsTable } from "@/features/samples/components/RecordsTable";
 import { SampleDetailModal } from "@/features/samples/components/SampleDetailModal";
 import { SampleFormView } from "@/features/samples/components/SampleFormView";
 import { SettingsView } from "@/features/samples/components/SettingsView";
+import { AdminAccessPanel } from "@/components/AdminAccessPanel";
 import { HelpButton } from "@/components/common/HelpButton";
 import { HelpModal } from "@/components/common/HelpModal";
 import { ObraSelector } from "@/components/common/ObraSelector";
@@ -986,12 +987,15 @@ function HomeContent() {
         )}
 
         {view === "configuracion" && (
-          <SettingsView
-            operator={operator}
-            accessCode={accessCode}
-            onOperator={saveOperator}
-            onAccessCode={setAccessCode}
-          />
+          <div className="space-y-6">
+            <SettingsView
+              operator={operator}
+              accessCode={accessCode}
+              onOperator={saveOperator}
+              onAccessCode={setAccessCode}
+            />
+            <AdminAccessPanel />
+          </div>
         )}
       </main>
 

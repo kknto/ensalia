@@ -1041,3 +1041,19 @@ model FotoMuestra {
   @@index([dispositivoId])
   @@index([categoria])
 }
+
+model CodigoAcceso {
+  id           String    @id @default(cuid())
+  codigoHash   String    @unique
+  prefijo      String
+  etiqueta     String
+  rol          String    @default("OPERADOR_LAB") // ADMIN, OPERADOR_LAB, LECTURA_CLIENTE
+  usosMaximos  Int       @default(1) // 0 = ilimitado hasta expiracion
+  usosActuales Int       @default(0)
+  expiraEn     DateTime?
+  activo       Boolean   @default(true)
+  creadoEn     DateTime  @default(now())
+  ultimoUsoEn  DateTime?
+
+  @@index([activo])
+}
