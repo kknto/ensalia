@@ -734,13 +734,34 @@ dd {
   .grid.three,
   .grid.four,
   .filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card,
+  .modal {
+    min-width: 0;
+  }
+  .card canvas,
+  .card svg,
+  .modal canvas,
+  .modal svg {
+    max-width: 100%;
+  }
+  .actions,
+  .toolbar,
+  .filter-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  button {
+    min-height: 44px;
   }
   .checks {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .specimen {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .filter-actions {
     grid-column: auto;
