@@ -10,12 +10,14 @@ import {
   Database,
   Home as HomeIcon,
   Layers,
+  Menu,
   Palette,
   PlusCircle,
   Settings as SettingsIcon,
   ShieldCheck,
   Smartphone,
   Truck,
+  X,
 } from "lucide-react";
 
 import ColadosPanel from "@/components/ColadosPanel";
@@ -66,6 +68,7 @@ import { ObraSelectorItem } from "@/features/samples/types";
 
 function HomeContent() {
   const [view, setView] = useState<View>("inicio");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [form, setForm] = useState<Sample>(() => emptySample());
   const [baseline, setBaseline] = useState(() => JSON.stringify(emptySample()));
   const [rows, setRows] = useState<Sample[]>([]);
@@ -651,16 +654,71 @@ function HomeContent() {
     },
   ];
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
+
   return (
     <div className="app-shell">
-      {/* Barra lateral institucional */}
-      <aside className="sidebar" aria-label="Navegación principal">
-        <div className="brand">
+      {/* Barra superior compacta exclusiva para móvil */}
+      <div className="mobile-header">
+        <button
+          type="button"
+          className="mobile-menu-btn"
+          aria-label="Abrir menú de navegación"
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen(true)}
+        >
+          <Menu size={22} />
+        </button>
+        <div className="mobile-header-brand">
           <span className="brand-mark">{PRODUCT_IDENTITY.shortName}</span>
-          <div>
-            <strong>{PRODUCT_IDENTITY.name}</strong>
-            <small>{PRODUCT_IDENTITY.edition}</small>
+          <strong>{PRODUCT_IDENTITY.name}</strong>
+        </div>
+        <button
+          type="button"
+          className="mobile-cta-btn"
+          onClick={() => {
+            setMobileNavOpen(false);
+            newSample();
+          }}
+        >
+          <PlusCircle size={16} />
+          <span>Nueva</span>
+        </button>
+      </div>
+
+      {mobileNavOpen && (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      {/* Barra lateral institucional (drawer en móvil) */}
+      <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`} aria-label="Navegación principal">
+        <div className="brand" style={{ justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <span className="brand-mark">{PRODUCT_IDENTITY.shortName}</span>
+            <div>
+              <strong>{PRODUCT_IDENTITY.name}</strong>
+              <small>{PRODUCT_IDENTITY.edition}</small>
+            </div>
           </div>
+          <button
+            type="button"
+            className="mobile-close-btn"
+            aria-label="Cerrar menú"
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <X size={20} />
+          </button>
         </div>
 
         <nav>
@@ -675,7 +733,14 @@ function HomeContent() {
                 <button
                   key={key}
                   className={`${view === key ? "nav-active" : ""} ${isCta ? "sidebar-cta-btn" : ""}`}
-                  onClick={() => (key === "nueva" ? newSample() : navigate(key))}
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    if (key === "nueva") {
+                      newSample();
+                    } else {
+                      navigate(key);
+                    }
+                  }}
                   aria-current={view === key ? "page" : undefined}
                   style={{ display: "flex", alignItems: "center", gap: "10px" }}
                 >
