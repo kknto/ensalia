@@ -102,25 +102,20 @@ export function AdminAccessPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-sky-700" />
-          <h2 className="text-lg font-semibold text-slate-900">
-            Control de Accesos y Códigos Únicos
-          </h2>
+    <div style={{ display: "grid", gap: "18px" }}>
+      <section className="card">
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+          <ShieldCheck size={22} style={{ color: "var(--brand)" }} />
+          <h2 style={{ margin: 0 }}>Control de Accesos y Códigos Únicos</h2>
         </div>
-        <p className="mb-4 text-sm text-slate-600">
+        <p className="muted" style={{ marginBottom: "16px" }}>
           Genera códigos de acceso únicos o temporales para ingresar desde{" "}
-          <span className="font-mono text-slate-800">labsico.tech/accesos</span>. Por seguridad, el
-          código completo se muestra una sola vez al crearlo.
+          <code>labsico.tech/accesos</code>. Por seguridad, el código completo se muestra una sola vez al crearlo.
         </p>
 
-        <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 md:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Usuario / Etiqueta
-            </label>
+        <form onSubmit={handleCreate} className="grid two">
+          <label className="field">
+            <span>Usuario / Etiqueta</span>
             <input
               type="text"
               required
@@ -128,144 +123,140 @@ export function AdminAccessPanel() {
               value={etiqueta}
               onChange={(e) => setEtiqueta(e.target.value)}
               placeholder="Ej. Juan Pérez - Obra Norte"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Rol</label>
+          </label>
+          <label className="field">
+            <span>Rol</span>
             <select
               value={rol}
               onChange={(e) => setRol(e.target.value as AccessCodeRow["rol"])}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             >
               <option value="OPERADOR_LAB">Operador de laboratorio</option>
               <option value="LECTURA_CLIENTE">Lectura / Cliente</option>
               <option value="ADMIN">Administrador</option>
             </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Usos máximos (0 = ilimitado)
-            </label>
+          </label>
+          <label className="field">
+            <span>Usos máximos (0 = ilimitado)</span>
             <input
               type="number"
               min={0}
               max={1000}
               value={usosMaximos}
               onChange={(e) => setUsosMaximos(Number(e.target.value))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Vigencia (horas, vacío = sin límite)
-            </label>
+          </label>
+          <label className="field">
+            <span>Vigencia (horas, vacío = sin límite)</span>
             <input
               type="number"
               min={1}
               value={expiraEnHoras}
               onChange={(e) => setExpiraEnHoras(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
-          </div>
-          <div className="md:col-span-4">
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
-            >
-              <Plus className="h-4 w-4" />
-              Generar código único
+          </label>
+          <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-start" }}>
+            <button type="submit" style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+              <Plus size={16} />
+              <span>Generar código único</span>
             </button>
           </div>
         </form>
 
         {generatedCode && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-            <div className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-emerald-700" />
+          <div
+            style={{
+              marginTop: "16px",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "14px",
+              borderRadius: "10px",
+              border: "1px solid #a7f3d0",
+              background: "#ecfdf5",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <KeyRound size={20} style={{ color: "#047857" }} />
               <div>
-                <div className="text-xs font-medium text-emerald-800">
+                <div style={{ fontSize: "12px", fontWeight: 600, color: "#065f46" }}>
                   Código generado (cópialo ahora, no volverá a mostrarse):
                 </div>
-                <div className="font-mono text-lg font-bold text-emerald-950">{generatedCode}</div>
+                <div style={{ fontFamily: "monospace", fontSize: "18px", fontWeight: 700, color: "#022c22" }}>
+                  {generatedCode}
+                </div>
               </div>
             </div>
             <button
               type="button"
+              className="secondary"
               onClick={copyCode}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
             >
-              <Copy className="h-3.5 w-3.5" />
-              {copied ? "Copiado" : "Copiar"}
+              <Copy size={14} />
+              <span>{copied ? "Copiado" : "Copiar"}</span>
             </button>
           </div>
         )}
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+          <div className="alert error" style={{ marginTop: "14px" }}>
             {error}
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 className="mb-3 text-base font-semibold text-slate-900">Códigos registrados</h3>
+      <section className="card table-wrap">
+        <h3 style={{ marginTop: 0, marginBottom: "12px" }}>Códigos registrados</h3>
         {loading ? (
-          <p className="text-sm text-slate-500">Cargando códigos...</p>
+          <p className="muted">Cargando códigos...</p>
         ) : codes.length === 0 ? (
-          <p className="text-sm text-slate-500">No hay códigos generados aún.</p>
+          <p className="muted">No hay códigos generados aún.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs text-slate-500">
-                  <th className="py-2 pr-4">Prefijo</th>
-                  <th className="py-2 pr-4">Etiqueta</th>
-                  <th className="py-2 pr-4">Rol</th>
-                  <th className="py-2 pr-4">Usos</th>
-                  <th className="py-2 pr-4">Estado</th>
-                  <th className="py-2 text-right">Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                {codes.map((c) => (
-                  <tr key={c.id} className="border-b border-slate-100">
-                    <td className="py-2 pr-4 font-mono text-xs">{c.prefijo}****</td>
-                    <td className="py-2 pr-4 font-medium text-slate-800">{c.etiqueta}</td>
-                    <td className="py-2 pr-4 text-slate-600">{ROLE_LABELS[c.rol]}</td>
-                    <td className="py-2 pr-4 text-slate-600">
-                      {c.usosActuales} / {c.usosMaximos === 0 ? "∞" : c.usosMaximos}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
-                          c.activo
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
+          <table>
+            <thead>
+              <tr>
+                <th>Prefijo</th>
+                <th>Etiqueta</th>
+                <th>Rol</th>
+                <th>Usos</th>
+                <th>Estado</th>
+                <th style={{ textAlign: "right" }}>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {codes.map((c) => (
+                <tr key={c.id}>
+                  <td style={{ fontFamily: "monospace", fontSize: "12px" }}>{c.prefijo}****</td>
+                  <td><strong>{c.etiqueta}</strong></td>
+                  <td>{ROLE_LABELS[c.rol]}</td>
+                  <td>{c.usosActuales} / {c.usosMaximos === 0 ? "∞" : c.usosMaximos}</td>
+                  <td>
+                    <span className={`badge ${c.activo ? "ok" : ""}`}>
+                      {c.activo ? "Activo" : "Revocado / Agotado"}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: "right" }}>
+                    {c.activo && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => handleRevoke(c.id)}
+                        style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "6px 10px", fontSize: "12px" }}
                       >
-                        {c.activo ? "Activo" : "Revocado / Agotado"}
-                      </span>
-                    </td>
-                    <td className="py-2 text-right">
-                      {c.activo && (
-                        <button
-                          type="button"
-                          onClick={() => handleRevoke(c.id)}
-                          className="inline-flex items-center gap-1 rounded border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Revocar
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        <Trash2 size={14} />
+                        <span>Revocar</span>
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
-      </div>
+      </section>
     </div>
   );
 }

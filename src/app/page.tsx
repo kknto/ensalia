@@ -1051,7 +1051,7 @@ function HomeContent() {
         )}
 
         {view === "configuracion" && (
-          <div className="space-y-6">
+          <div style={{ display: "grid", gap: "18px" }}>
             <SettingsView
               operator={operator}
               accessCode={accessCode}

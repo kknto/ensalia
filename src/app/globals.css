@@ -709,6 +709,25 @@ dd {
     align-items: flex-start;
     flex-direction: column;
   }
+  .modal .section-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-backdrop {
+    padding: 10px;
+  }
+  .modal {
+    padding: 16px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    border-radius: 14px;
+  }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   .metric-grid,
   .settings-grid,
   .grid.two,
