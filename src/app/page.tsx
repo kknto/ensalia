@@ -5,10 +5,12 @@ import {
   BarChart2,
   Boxes,
   Building2,
+  Camera,
   ClipboardCheck,
   Clock,
   Database,
   Home as HomeIcon,
+  Inbox,
   Layers,
   Menu,
   Palette,
@@ -61,6 +63,8 @@ import { SampleDetailModal } from "@/features/samples/components/SampleDetailMod
 import { SampleFormView } from "@/features/samples/components/SampleFormView";
 import { SettingsView } from "@/features/samples/components/SettingsView";
 import { AdminAccessPanel } from "@/components/AdminAccessPanel";
+import { CapturaCampoPanel } from "@/components/CapturaCampoPanel";
+import { BandejaCapturasPanel } from "@/components/BandejaCapturasPanel";
 import { HelpButton } from "@/components/common/HelpButton";
 import { HelpModal } from "@/components/common/HelpModal";
 import { ObraSelector } from "@/components/common/ObraSelector";
@@ -619,6 +623,8 @@ function HomeContent() {
     {
       title: "Campo y Muestreo",
       items: [
+        { key: "captura_campo" as View, label: "Foto Hoja de Campo", icon: Camera },
+        { key: "bandeja_capturas" as View, label: "Bandeja de Fotos", icon: Inbox },
         { key: "obras" as View, label: "Obras", icon: Building2 },
         { key: "colados" as View, label: "Colados", icon: Layers },
       ],
@@ -1049,6 +1055,12 @@ function HomeContent() {
             }
           />
         )}
+
+        {view === "captura_campo" && (
+          <CapturaCampoPanel obras={obrasCatalog} onSuccess={() => notify("Fotografía enviada a oficina.", "")} />
+        )}
+
+        {view === "bandeja_capturas" && <BandejaCapturasPanel />}
 
         {view === "configuracion" && (
           <div style={{ display: "grid", gap: "18px" }}>

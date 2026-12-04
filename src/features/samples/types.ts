@@ -2,6 +2,8 @@ import { addCivilDays } from "@/lib/civil-date";
 
 export type View =
   | "inicio"
+  | "captura_campo"
+  | "bandeja_capturas"
   | "obras"
   | "colados"
   | "nueva"

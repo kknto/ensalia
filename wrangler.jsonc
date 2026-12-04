@@ -17,6 +17,12 @@
       "database_id": "0ce43fce-86d7-4583-915f-abae5663872b"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "FILES_BUCKET",
+      "bucket_name": "ensalia-files"
+    }
+  ],
   "routes": [
     {
       "pattern": "app.labsico.tech",

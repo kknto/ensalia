@@ -37,6 +37,7 @@ enum TipoEspecimen {
   CILINDRO_15X30
   CILINDRO_10X20
   VIGA_50X15X15
+  CUBO_5X5
 }
 
 enum TipoCatalogo {
@@ -1056,4 +1057,26 @@ model CodigoAcceso {
   ultimoUsoEn  DateTime?
 
   @@index([activo])
+}
+
+model CapturaHojaCampo {
+  id                String   @id @default(cuid())
+  rutaObjeto        String   @unique
+  mimeType          String   @default("image/jpeg")
+  tamanoBytes       Int
+  estado            String   @default("PENDIENTE") // PENDIENTE, EN_REVISION, PROCESADA, OBSERVADA
+  motivoObservacion String?
+  notasCampo        String?
+  clienteNombre     String?
+  obraNombre        String?
+  fechaColadoRef    String?
+  obraId            String?
+  coladoId          String?
+  subidoPorNombre   String?
+  creadoEn          DateTime @default(now())
+  actualizadoEn     DateTime @updatedAt
+
+  @@index([estado])
+  @@index([obraId])
+  @@index([coladoId])
 }
