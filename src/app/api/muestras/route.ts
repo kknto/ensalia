@@ -48,49 +48,46 @@ export async function POST(request: NextRequest) {
     if (!configuration.modulos.captura) return Response.json({ error: "El modulo de captura esta deshabilitado en el perfil activo." }, { status: 403 });
     const disallowedSpecimen = validateSpecimenRules(configuration, especimenes);
     if (disallowedSpecimen) return Response.json({ error: `El tipo de especimen ${disallowedSpecimen} no esta habilitado en el perfil activo.` }, { status: 400 });
-    const sample = await prisma.$transaction(async (tx) => {
-      const resolvedObra = await resolveOrCreateObra(tx, {
-        obraId: data.obraId,
-        obra: data.obra,
-        cliente: data.cliente,
-        ciudad: data.ciudad,
-        direccion: data.direccion,
-        coordenadasColado: data.coordenadasColado,
-        latitud: data.latitud,
-        longitud: data.longitud,
-        precisionM: data.precisionM,
-        residenteObra: data.residenteObra,
-      });
-
-      const idMuestra = await nextSampleFolio(tx, profile.id, configuration.operacion.formatoFolio);
-      const snapshot = configurationSnapshot(configuration) as Prisma.InputJsonValue;
-      const colado = await createSyntheticColado(tx, {
-        ...data,
-        obraId: resolvedObra.id,
-        obra: resolvedObra.nombre,
-        cliente: resolvedObra.cliente,
-      }, operator.id, { id: profile.id, versionId: profileVersion.id, snapshot });
-      const created = await tx.muestra.create({ data: {
-        ...sampleData,
-        obraId: resolvedObra.id,
-        obra: resolvedObra.nombre,
-        cliente: resolvedObra.cliente,
-        fechaMuestreo: new Date(data.fechaMuestreo),
-        salidaPlanta: data.salidaPlanta ? new Date(data.salidaPlanta) : null,
-        llegadaObra: data.llegadaObra ? new Date(data.llegadaObra) : null,
-        inicioDescarga: data.inicioDescarga ? new Date(data.inicioDescarga) : null,
-        finDescarga: data.finDescarga ? new Date(data.finDescarga) : null,
-        elaboracionMuestra: data.elaboracionMuestra ? new Date(data.elaboracionMuestra) : null,
-        gpsCapturadoEn: data.gpsCapturadoEn ? new Date(data.gpsCapturadoEn) : null,
-        idMuestra,
-        coladoId: colado.id, numeroDentroColado: 1,
-        creadorId: operator.id, perfilClienteId: profile.id, versionPerfilId: profileVersion.id,
-        configuracionSnapshotJson: snapshot,
-        especimenes: { create: especimenes.map(({ id: _id, ...e }) => ({ ...e, fechaEnsaye: e.fechaEnsaye ? new Date(e.fechaEnsaye) : null })) },
-      }, include });
-      await tx.auditoria.create({ data: { muestraId: created.id, coladoId: colado.id, operadorId: operator.id, accion: "CREADA", estadoDespues: "BORRADOR", cambiosJson: { coladoFolio: colado.folio, numeroDentroColado: 1, origen: "API_MUESTRAS_LEGACY" } } });
-      return created;
+    const resolvedObra = await resolveOrCreateObra(prisma, {
+      obraId: data.obraId,
+      obra: data.obra,
+      cliente: data.cliente,
+      ciudad: data.ciudad,
+      direccion: data.direccion,
+      coordenadasColado: data.coordenadasColado,
+      latitud: data.latitud,
+      longitud: data.longitud,
+      precisionM: data.precisionM,
+      residenteObra: data.residenteObra,
     });
+
+    const idMuestra = await nextSampleFolio(prisma, profile.id, configuration.operacion.formatoFolio);
+    const snapshot = configurationSnapshot(configuration) as Prisma.InputJsonValue;
+    const colado = await createSyntheticColado(prisma, {
+      ...data,
+      obraId: resolvedObra.id,
+      obra: resolvedObra.nombre,
+      cliente: resolvedObra.cliente,
+    }, operator.id, { id: profile.id, versionId: profileVersion.id, snapshot });
+    const sample = await prisma.muestra.create({ data: {
+      ...sampleData,
+      obraId: resolvedObra.id,
+      obra: resolvedObra.nombre,
+      cliente: resolvedObra.cliente,
+      fechaMuestreo: new Date(data.fechaMuestreo),
+      salidaPlanta: data.salidaPlanta ? new Date(data.salidaPlanta) : null,
+      llegadaObra: data.llegadaObra ? new Date(data.llegadaObra) : null,
+      inicioDescarga: data.inicioDescarga ? new Date(data.inicioDescarga) : null,
+      finDescarga: data.finDescarga ? new Date(data.finDescarga) : null,
+      elaboracionMuestra: data.elaboracionMuestra ? new Date(data.elaboracionMuestra) : null,
+      gpsCapturadoEn: data.gpsCapturadoEn ? new Date(data.gpsCapturadoEn) : null,
+      idMuestra,
+      coladoId: colado.id, numeroDentroColado: 1,
+      creadorId: operator.id, perfilClienteId: profile.id, versionPerfilId: profileVersion.id,
+      configuracionSnapshotJson: snapshot,
+      especimenes: { create: especimenes.map(({ id: _id, ...e }) => ({ ...e, fechaEnsaye: e.fechaEnsaye ? new Date(e.fechaEnsaye) : null })) },
+    }, include });
+    await prisma.auditoria.create({ data: { muestraId: sample.id, coladoId: colado.id, operadorId: operator.id, accion: "CREADA", estadoDespues: "BORRADOR", cambiosJson: { coladoFolio: colado.folio, numeroDentroColado: 1, origen: "API_MUESTRAS_LEGACY" } } });
     return Response.json(serialize(sample), { status: 201 });
   } catch (error) { return errorResponse(error); }
 }
