@@ -34,21 +34,22 @@ export function BandejaCapturasPanel() {
     cliente: "",
     obra: "",
     fechaMuestreo: new Date().toISOString().slice(0, 10),
+    noMuestra: "1",
     elemento: "Columna",
     remision: "",
     camion: "",
-    fcProyecto: "250",
+    fcKgCm2: "250",
     volumenM3: "8",
-    revenimientoProyectoCm: "18",
-    revenimientoObtenido1Cm: "18",
-    temperaturaConcretoC: "30",
+    revenimientoCm: "18",
+    revenimientoObtenido: "18",
+    tempConcretoC: "30",
     concretera: "Holcim",
     cemento: "CPC-40",
     tipoConcreto: "Normal",
     tmaMm: "20",
     observaciones: "",
     cantidadEspecimenes: "4",
-    tipoEspecimen: "CILINDRO_15X30",
+    tipoEspecimen: "CILINDRO_15X30" as "CILINDRO_15X30" | "CILINDRO_10X20" | "VIGA_50X15X15",
   });
 
   function openCaptureForm(item: CapturaItem) {
@@ -58,6 +59,7 @@ export function BandejaCapturasPanel() {
       obra: item.obraNombre || "",
       fechaMuestreo: item.fechaColadoRef || item.creadoEn.slice(0, 10),
       observaciones: item.notasCampo || "",
+      noMuestra: "1",
       remision: "",
       camion: "",
     }));
@@ -72,12 +74,12 @@ export function BandejaCapturasPanel() {
     setSavingMuestra(true);
     setError(null);
     try {
-      const count = Math.max(1, Math.min(12, Number(form.cantidadEspecimenes) || 4));
-      const defaultAges = [7, 14, 28, 28, 28, 28, 3, 7, 14, 28, 28, 28];
+      const count = Math.max(1, Math.min(4, Number(form.cantidadEspecimenes) || 4));
+      const defaultAges = [7, 14, 28, 28];
       const especimenes = Array.from({ length: count }, (_, idx) => ({
         numero: idx + 1,
-        tipoEspecimen: form.tipoEspecimen,
-        edadObjetivoDias: defaultAges[idx] ?? 28,
+        tipo: form.tipoEspecimen,
+        edadDias: defaultAges[idx] ?? 28,
       }));
       const res = await fetch("/api/muestras", {
         method: "POST",
@@ -85,27 +87,29 @@ export function BandejaCapturasPanel() {
         body: JSON.stringify({
           cliente: form.cliente.trim() || "Sin cliente",
           obra: form.obra.trim() || "Sin obra",
-          fechaMuestreo: `${form.fechaMuestreo}T12:00:00`,
+          fechaMuestreo: new Date(`${form.fechaMuestreo}T12:00:00`).toISOString(),
+          noMuestra: form.noMuestra.trim() || "1",
           elemento: form.elemento.trim() || "Elemento",
-          remision: form.remision.trim() || undefined,
-          camion: form.camion.trim() || undefined,
-          fcProyecto: Number(form.fcProyecto) || 250,
-          volumenM3: Number(form.volumenM3) || undefined,
-          revenimientoProyectoCm: Number(form.revenimientoProyectoCm) || undefined,
-          revenimientoObtenido1Cm: Number(form.revenimientoObtenido1Cm) || undefined,
-          temperaturaConcretoC: Number(form.temperaturaConcretoC) || undefined,
-          concretera: form.concretera.trim() || undefined,
-          cemento: form.cemento.trim() || undefined,
-          tipoConcreto: form.tipoConcreto.trim() || undefined,
-          tmaMm: Number(form.tmaMm) || undefined,
-          observaciones: form.observaciones.trim() || undefined,
+          remision: form.remision.trim() || null,
+          camion: form.camion.trim() || null,
+          fcKgCm2: Number(form.fcKgCm2) || 250,
+          volumenM3: Number(form.volumenM3) || null,
+          revenimientoCm: Number(form.revenimientoCm) || null,
+          revenimientoObtenido: Number(form.revenimientoObtenido) || null,
+          tempConcretoC: Number(form.tempConcretoC) || null,
+          concretera: form.concretera.trim() || null,
+          cemento: form.cemento.trim() || null,
+          tipoConcreto: form.tipoConcreto.trim() || "Normal",
+          tmaMm: Number(form.tmaMm) || null,
+          observaciones: form.observaciones.trim() || null,
+          numeroEspecimenes: count,
           especimenes,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo crear la muestra.");
       setCreatedFolios((prev) => [...prev, data.idMuestra || "Creada"]);
-      setForm((prev) => ({ ...prev, remision: "", camion: "" }));
+      setForm((prev) => ({ ...prev, noMuestra: String((Number(prev.noMuestra) || 1) + 1), remision: "", camion: "" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al crear muestra.");
     } finally {
@@ -401,45 +405,56 @@ export function BandejaCapturasPanel() {
 
               <div className="grid two" style={{ gap: "10px" }}>
                 <label>
-                  <span>f&apos;c proyecto (kg/cm²)</span>
-                  <input type="number" value={form.fcProyecto} onChange={(e) => setForm({ ...form, fcProyecto: e.target.value })} required />
+                  <span>No. Muestra</span>
+                  <input value={form.noMuestra} onChange={(e) => setForm({ ...form, noMuestra: e.target.value })} required />
                 </label>
+                <label>
+                  <span>f&apos;c proyecto (kg/cm²)</span>
+                  <input type="number" value={form.fcKgCm2} onChange={(e) => setForm({ ...form, fcKgCm2: e.target.value })} required />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
                 <label>
                   <span>Volumen (m³)</span>
                   <input type="number" step="0.1" value={form.volumenM3} onChange={(e) => setForm({ ...form, volumenM3: e.target.value })} />
                 </label>
-              </div>
-
-              <div className="grid two" style={{ gap: "10px" }}>
                 <label>
                   <span>Rev. obtenido (cm)</span>
-                  <input type="number" step="0.5" value={form.revenimientoObtenido1Cm} onChange={(e) => setForm({ ...form, revenimientoObtenido1Cm: e.target.value })} />
-                </label>
-                <label>
-                  <span>Temp. concreto (°C)</span>
-                  <input type="number" step="0.1" value={form.temperaturaConcretoC} onChange={(e) => setForm({ ...form, temperaturaConcretoC: e.target.value })} />
+                  <input type="number" step="0.5" value={form.revenimientoObtenido} onChange={(e) => setForm({ ...form, revenimientoObtenido: e.target.value })} />
                 </label>
               </div>
 
               <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Temp. concreto (°C)</span>
+                  <input type="number" step="0.1" value={form.tempConcretoC} onChange={(e) => setForm({ ...form, tempConcretoC: e.target.value })} />
+                </label>
                 <label>
                   <span>Concretera</span>
                   <input value={form.concretera} onChange={(e) => setForm({ ...form, concretera: e.target.value })} />
                 </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
                 <label>
-                  <span>Cemento / Tipo</span>
+                  <span>Cemento</span>
                   <input value={form.cemento} onChange={(e) => setForm({ ...form, cemento: e.target.value })} />
+                </label>
+                <label>
+                  <span>Tipo de concreto</span>
+                  <input value={form.tipoConcreto} onChange={(e) => setForm({ ...form, tipoConcreto: e.target.value })} required />
                 </label>
               </div>
 
               <div className="grid two" style={{ gap: "10px" }}>
                 <label>
-                  <span>Especímenes</span>
-                  <input type="number" min={1} max={12} value={form.cantidadEspecimenes} onChange={(e) => setForm({ ...form, cantidadEspecimenes: e.target.value })} />
+                  <span>Especímenes (1-4)</span>
+                  <input type="number" min={1} max={4} value={form.cantidadEspecimenes} onChange={(e) => setForm({ ...form, cantidadEspecimenes: e.target.value })} />
                 </label>
                 <label>
                   <span>Tipo de molde</span>
-                  <select value={form.tipoEspecimen} onChange={(e) => setForm({ ...form, tipoEspecimen: e.target.value })}>
+                  <select value={form.tipoEspecimen} onChange={(e) => setForm({ ...form, tipoEspecimen: e.target.value as "CILINDRO_15X30" | "CILINDRO_10X20" | "VIGA_50X15X15" })}>
                     <option value="CILINDRO_15X30">Cilindro 15x30 cm</option>
                     <option value="CILINDRO_10X20">Cilindro 10x20 cm</option>
                     <option value="VIGA_50X15X15">Viga 50x15x15 cm</option>
