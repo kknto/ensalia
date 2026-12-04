@@ -65,6 +65,7 @@ import { SettingsView } from "@/features/samples/components/SettingsView";
 import { AdminAccessPanel } from "@/components/AdminAccessPanel";
 import { CapturaCampoPanel } from "@/components/CapturaCampoPanel";
 import { BandejaCapturasPanel } from "@/components/BandejaCapturasPanel";
+import { TecnicoCampoView } from "@/components/TecnicoCampoView";
 import { HelpButton } from "@/components/common/HelpButton";
 import { HelpModal } from "@/components/common/HelpModal";
 import { ObraSelector } from "@/components/common/ObraSelector";
@@ -275,7 +276,7 @@ function HomeContent() {
       const res = await fetch("/api/obras?mode=selector");
       if (res.ok) {
         const data = await res.json();
-        setObrasCatalog(Array.isArray(data) ? data : []);
+        setObrasCatalog(Array.isArray(data) ? data : (data?.obras ?? []));
       }
     } catch {
       // Ignorar errores en selector de fondo
@@ -1124,6 +1125,35 @@ function HomeContent() {
 }
 
 export default function Home() {
+  const [sessionInfo, setSessionInfo] = useState<{ rol?: string; label?: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data: { rol?: string; label?: string }) => {
+        if (active) setSessionInfo(data);
+      })
+      .catch(() => {
+        if (active) setSessionInfo({});
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (sessionInfo === null) {
+    return (
+      <div style={{ minHeight: "100dvh", display: "grid", placeItems: "center", color: "var(--muted)" }}>
+        Cargando sesión...
+      </div>
+    );
+  }
+
+  if (sessionInfo.rol === "TECNICO") {
+    return <TecnicoCampoView label={sessionInfo.label} />;
+  }
+
   return (
     <SubscriptionProvider>
       <HomeContent />

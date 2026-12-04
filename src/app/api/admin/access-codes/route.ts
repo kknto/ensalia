@@ -5,7 +5,7 @@ import { generateRandomAccessCode, hashAccessCode } from "@/lib/session";
 
 const createCodeSchema = z.object({
   etiqueta: z.string().trim().min(2).max(120),
-  rol: z.enum(["ADMIN", "OPERADOR_LAB", "LECTURA_CLIENTE"]).default("OPERADOR_LAB"),
+  rol: z.enum(["ADMIN", "OPERADOR_LAB", "TECNICO", "LECTURA_CLIENTE"]).default("TECNICO"),
   usosMaximos: z.number().int().min(0).max(1000).default(1),
   expiraEnHoras: z.number().int().min(1).max(24 * 365).nullable().optional(),
 });

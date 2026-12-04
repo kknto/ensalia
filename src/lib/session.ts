@@ -1,6 +1,6 @@
 export const INTERNAL_ACCESS_COOKIE = "labsico_internal_access";
 
-export type AccessRole = "ADMIN" | "OPERADOR_LAB" | "LECTURA_CLIENTE";
+export type AccessRole = "ADMIN" | "OPERADOR_LAB" | "TECNICO" | "LECTURA_CLIENTE";
 
 export interface SessionPayload {
   exp: number;
@@ -67,7 +67,11 @@ export async function verifySessionToken(
     }
 
     const rol: AccessRole =
-      parsed.rol === "OPERADOR_LAB" || parsed.rol === "LECTURA_CLIENTE" ? parsed.rol : "ADMIN";
+      parsed.rol === "OPERADOR_LAB" ||
+      parsed.rol === "TECNICO" ||
+      parsed.rol === "LECTURA_CLIENTE"
+        ? parsed.rol
+        : "ADMIN";
 
     return {
       exp: parsed.exp,

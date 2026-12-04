@@ -7,7 +7,7 @@ interface AccessCodeRow {
   id: string;
   prefijo: string;
   etiqueta: string;
-  rol: "ADMIN" | "OPERADOR_LAB" | "LECTURA_CLIENTE";
+  rol: "ADMIN" | "OPERADOR_LAB" | "TECNICO" | "LECTURA_CLIENTE";
   usosMaximos: number;
   usosActuales: number;
   expiraEn: string | null;
@@ -19,6 +19,7 @@ interface AccessCodeRow {
 const ROLE_LABELS: Record<AccessCodeRow["rol"], string> = {
   ADMIN: "Administrador",
   OPERADOR_LAB: "Operador de laboratorio",
+  TECNICO: "Técnico en campo",
   LECTURA_CLIENTE: "Lectura / Cliente",
 };
 
@@ -131,6 +132,7 @@ export function AdminAccessPanel() {
               value={rol}
               onChange={(e) => setRol(e.target.value as AccessCodeRow["rol"])}
             >
+              <option value="TECNICO">Técnico en campo (vista simplificada)</option>
               <option value="OPERADOR_LAB">Operador de laboratorio</option>
               <option value="LECTURA_CLIENTE">Lectura / Cliente</option>
               <option value="ADMIN">Administrador</option>

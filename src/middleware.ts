@@ -40,6 +40,20 @@ export async function middleware(request: NextRequest) {
   }
 
   if (
+    session.rol === "TECNICO" &&
+    pathname !== "/" &&
+    !pathname.startsWith("/api/auth/session") &&
+    !pathname.startsWith("/api/tecnico/") &&
+    !pathname.startsWith("/api/capturas") &&
+    !(pathname === "/api/obras" && request.method === "GET")
+  ) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Acceso restringido al módulo de campo." }, { status: 403 });
+    }
+    return NextResponse.redirect(new URL("/", request.url), 307);
+  }
+
+  if (
     session.rol === "LECTURA_CLIENTE" &&
     ["POST", "PUT", "PATCH", "DELETE"].includes(request.method)
   ) {
@@ -47,6 +61,8 @@ export async function middleware(request: NextRequest) {
   }
 
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete("x-labsico-role");
+  requestHeaders.delete("x-labsico-label");
   requestHeaders.set("x-labsico-role", session.rol);
   if (session.label) {
     requestHeaders.set("x-labsico-label", session.label);
