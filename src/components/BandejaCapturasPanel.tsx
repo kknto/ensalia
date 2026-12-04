@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, Inbox, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FilePlus2, Inbox, RotateCw, X, ZoomIn, ZoomOut } from "lucide-react";
 
 interface CapturaItem {
   id: string;
@@ -27,6 +27,91 @@ export function BandejaCapturasPanel() {
   const [loading, setLoading] = useState(true);
   const [obsText, setObsText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [savingMuestra, setSavingMuestra] = useState(false);
+  const [createdFolios, setCreatedFolios] = useState<string[]>([]);
+  const [form, setForm] = useState({
+    cliente: "",
+    obra: "",
+    fechaMuestreo: new Date().toISOString().slice(0, 10),
+    elemento: "Columna",
+    remision: "",
+    camion: "",
+    fcProyecto: "250",
+    volumenM3: "8",
+    revenimientoProyectoCm: "18",
+    revenimientoObtenido1Cm: "18",
+    temperaturaConcretoC: "30",
+    concretera: "Holcim",
+    cemento: "CPC-40",
+    tipoConcreto: "Normal",
+    tmaMm: "20",
+    observaciones: "",
+    cantidadEspecimenes: "4",
+    tipoEspecimen: "CILINDRO_15X30",
+  });
+
+  function openCaptureForm(item: CapturaItem) {
+    setForm((prev) => ({
+      ...prev,
+      cliente: item.clienteNombre || "",
+      obra: item.obraNombre || "",
+      fechaMuestreo: item.fechaColadoRef || item.creadoEn.slice(0, 10),
+      observaciones: item.notasCampo || "",
+      remision: "",
+      camion: "",
+    }));
+    setCreatedFolios([]);
+    setError(null);
+    setCaptureOpen(true);
+  }
+
+  async function handleCreateMuestra(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    setSavingMuestra(true);
+    setError(null);
+    try {
+      const count = Math.max(1, Math.min(12, Number(form.cantidadEspecimenes) || 4));
+      const defaultAges = [7, 14, 28, 28, 28, 28, 3, 7, 14, 28, 28, 28];
+      const especimenes = Array.from({ length: count }, (_, idx) => ({
+        numero: idx + 1,
+        tipoEspecimen: form.tipoEspecimen,
+        edadObjetivoDias: defaultAges[idx] ?? 28,
+      }));
+      const res = await fetch("/api/muestras", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cliente: form.cliente.trim() || "Sin cliente",
+          obra: form.obra.trim() || "Sin obra",
+          fechaMuestreo: `${form.fechaMuestreo}T12:00:00`,
+          elemento: form.elemento.trim() || "Elemento",
+          remision: form.remision.trim() || undefined,
+          camion: form.camion.trim() || undefined,
+          fcProyecto: Number(form.fcProyecto) || 250,
+          volumenM3: Number(form.volumenM3) || undefined,
+          revenimientoProyectoCm: Number(form.revenimientoProyectoCm) || undefined,
+          revenimientoObtenido1Cm: Number(form.revenimientoObtenido1Cm) || undefined,
+          temperaturaConcretoC: Number(form.temperaturaConcretoC) || undefined,
+          concretera: form.concretera.trim() || undefined,
+          cemento: form.cemento.trim() || undefined,
+          tipoConcreto: form.tipoConcreto.trim() || undefined,
+          tmaMm: Number(form.tmaMm) || undefined,
+          observaciones: form.observaciones.trim() || undefined,
+          especimenes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudo crear la muestra.");
+      setCreatedFolios((prev) => [...prev, data.idMuestra || "Creada"]);
+      setForm((prev) => ({ ...prev, remision: "", camion: "" }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al crear muestra.");
+    } finally {
+      setSavingMuestra(false);
+    }
+  }
 
   async function load(estado = filter) {
     setLoading(true);
@@ -97,6 +182,7 @@ export function BandejaCapturasPanel() {
       {error && <div className="alert error">{error}</div>}
 
       <div className="grid two">
+        {!captureOpen && (
         <section className="card table-wrap">
           <h3 style={{ marginTop: 0, marginBottom: "12px" }}>Fotografías recibidas</h3>
           {loading ? (
@@ -144,6 +230,7 @@ export function BandejaCapturasPanel() {
             </table>
           )}
         </section>
+        )}
 
         <section className="card">
           {selected ? (
@@ -223,6 +310,15 @@ export function BandejaCapturasPanel() {
               <div className="actions">
                 <button
                   type="button"
+                  onClick={() => openCaptureForm(selected)}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--brand)" }}
+                >
+                  <FilePlus2 size={16} />
+                  <span>Capturar muestra desde esta foto</span>
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
                   onClick={() => updateStatus(selected.id, "PROCESADA")}
                   style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
@@ -253,6 +349,128 @@ export function BandejaCapturasPanel() {
             <p className="muted">Selecciona una fotografía de la lista para revisarla.</p>
           )}
         </section>
+
+        {captureOpen && selected && (
+          <section className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+              <h3 style={{ margin: 0 }}>Nueva Muestra desde Hoja de Campo</h3>
+              <button type="button" className="secondary" onClick={() => setCaptureOpen(false)} title="Cerrar formulario">
+                <X size={16} />
+              </button>
+            </div>
+
+            {createdFolios.length > 0 && (
+              <div className="alert" style={{ background: "#ecfdf5", border: "1px solid #10b981", color: "#065f46", marginBottom: "12px" }}>
+                <strong>Muestras creadas:</strong> {createdFolios.join(", ")}. Puedes agregar otra remisión de esta misma hoja o marcarla como procesada.
+              </div>
+            )}
+
+            <form onSubmit={handleCreateMuestra} style={{ display: "grid", gap: "10px" }}>
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Cliente</span>
+                  <input value={form.cliente} onChange={(e) => setForm({ ...form, cliente: e.target.value })} required />
+                </label>
+                <label>
+                  <span>Obra</span>
+                  <input value={form.obra} onChange={(e) => setForm({ ...form, obra: e.target.value })} required />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Fecha de muestreo</span>
+                  <input type="date" value={form.fechaMuestreo} onChange={(e) => setForm({ ...form, fechaMuestreo: e.target.value })} required />
+                </label>
+                <label>
+                  <span>Elemento</span>
+                  <input value={form.elemento} onChange={(e) => setForm({ ...form, elemento: e.target.value })} required />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Remisión</span>
+                  <input value={form.remision} onChange={(e) => setForm({ ...form, remision: e.target.value })} placeholder="Ej. 44692061" />
+                </label>
+                <label>
+                  <span>Camión</span>
+                  <input value={form.camion} onChange={(e) => setForm({ ...form, camion: e.target.value })} placeholder="Ej. 5189" />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>f&apos;c proyecto (kg/cm²)</span>
+                  <input type="number" value={form.fcProyecto} onChange={(e) => setForm({ ...form, fcProyecto: e.target.value })} required />
+                </label>
+                <label>
+                  <span>Volumen (m³)</span>
+                  <input type="number" step="0.1" value={form.volumenM3} onChange={(e) => setForm({ ...form, volumenM3: e.target.value })} />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Rev. obtenido (cm)</span>
+                  <input type="number" step="0.5" value={form.revenimientoObtenido1Cm} onChange={(e) => setForm({ ...form, revenimientoObtenido1Cm: e.target.value })} />
+                </label>
+                <label>
+                  <span>Temp. concreto (°C)</span>
+                  <input type="number" step="0.1" value={form.temperaturaConcretoC} onChange={(e) => setForm({ ...form, temperaturaConcretoC: e.target.value })} />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Concretera</span>
+                  <input value={form.concretera} onChange={(e) => setForm({ ...form, concretera: e.target.value })} />
+                </label>
+                <label>
+                  <span>Cemento / Tipo</span>
+                  <input value={form.cemento} onChange={(e) => setForm({ ...form, cemento: e.target.value })} />
+                </label>
+              </div>
+
+              <div className="grid two" style={{ gap: "10px" }}>
+                <label>
+                  <span>Especímenes</span>
+                  <input type="number" min={1} max={12} value={form.cantidadEspecimenes} onChange={(e) => setForm({ ...form, cantidadEspecimenes: e.target.value })} />
+                </label>
+                <label>
+                  <span>Tipo de molde</span>
+                  <select value={form.tipoEspecimen} onChange={(e) => setForm({ ...form, tipoEspecimen: e.target.value })}>
+                    <option value="CILINDRO_15X30">Cilindro 15x30 cm</option>
+                    <option value="CILINDRO_10X20">Cilindro 10x20 cm</option>
+                    <option value="VIGA_50X15X15">Viga 50x15x15 cm</option>
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                <span>Observaciones</span>
+                <input value={form.observaciones} onChange={(e) => setForm({ ...form, observaciones: e.target.value })} />
+              </label>
+
+              <div className="actions" style={{ marginTop: "6px" }}>
+                <button type="submit" disabled={savingMuestra}>
+                  {savingMuestra ? "Guardando..." : "Guardar Muestra"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    void updateStatus(selected.id, "PROCESADA");
+                    setCaptureOpen(false);
+                  }}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Finalizar y Marcar Procesada</span>
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
       </div>
     </div>
   );
